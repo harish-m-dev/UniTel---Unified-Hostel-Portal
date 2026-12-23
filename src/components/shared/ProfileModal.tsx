@@ -1,22 +1,28 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck, Trash2, X } from 'lucide-react';
 import type { ProfileDraft } from '../../hooks/useUniTelFirestore';
 import { BLOCK_OPTIONS, type BlockName, type UserProfile } from '../../types/unitel';
 
 interface ProfileModalProps {
   open: boolean;
   profile: UserProfile;
+  isAdmin?: boolean;
   onClose: () => void;
   onSave: (updates: Partial<ProfileDraft>) => Promise<void>;
   onSaved: () => void;
+  onClearDatabase?: () => Promise<number>;
+  onDatabaseCleared?: (deletedCount: number) => void;
 }
 
 export function ProfileModal({
   open,
   profile,
+  isAdmin = false,
   onClose,
   onSave,
   onSaved,
+  onClearDatabase,
+  onDatabaseCleared,
 }: ProfileModalProps) {
   const [name, setName] = useState(profile.name);
   const [collegeId, setCollegeId] = useState(profile.collegeId);
@@ -26,6 +32,8 @@ export function ProfileModal({
   const [department, setDepartment] = useState(profile.department);
   const [phone, setPhone] = useState(profile.phone);
   const [saving, setSaving] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isStudent = profile.role === 'student';
@@ -39,6 +47,8 @@ export function ProfileModal({
       setRoom(profile.room);
       setDepartment(profile.department);
       setPhone(profile.phone);
+      setConfirmClear(false);
+      setClearing(false);
       setError(null);
     }
   }, [open, profile]);
@@ -153,6 +163,22 @@ export function ProfileModal({
       setError('Could not update profile. Please try again.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleClearDatabase = async () => {
+    if (!onClearDatabase) return;
+    setClearing(true);
+    setError(null);
+    try {
+      const deletedCount = await onClearDatabase();
+      setConfirmClear(false);
+      onDatabaseCleared?.(deletedCount);
+      onClose();
+    } catch {
+      setError('Could not clear database. Check your admin access and try again.');
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -289,12 +315,58 @@ export function ProfileModal({
           </button>
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || clearing}
             className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save changes'}
           </button>
         </div>
+
+        {isAdmin && onClearDatabase && (
+          <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[12.5px] font-semibold text-[#9F1239]">
+                  Start fresh (Admin only)
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-rose-800/80">
+                  Deletes enrolled students, leaves, repairs, mess records, circulars, technicians, and other user profiles. Your admin account stays signed in.
+                </p>
+              </div>
+            </div>
+            {!confirmClear ? (
+              <button
+                type="button"
+                disabled={saving || clearing}
+                onClick={() => setConfirmClear(true)}
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#BE123C] hover:bg-rose-50 disabled:opacity-60 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear database
+              </button>
+            ) : (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={handleClearDatabase}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#BE123C] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-rose-800 disabled:opacity-60 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {clearing ? 'Clearing...' : 'Confirm reset'}
+                </button>
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={() => setConfirmClear(false)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </form>
     </div>
   );

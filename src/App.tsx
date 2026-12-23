@@ -82,6 +82,8 @@ function canAccessPortal(
 
 interface PortalViewData {
   profile: UserProfile;
+  isAdmin?: boolean;
+  clearDatabase?: () => Promise<number>;
   users: UserProfile[];
   enrolledStudents: EnrolledStudent[];
   technicians: Technician[];
@@ -350,9 +352,18 @@ function PortalShell({
       <ProfileModal
         open={profileOpen}
         profile={profile}
+        isAdmin={data.isAdmin}
         onClose={() => setProfileOpen(false)}
         onSave={data.updateMyProfile}
         onSaved={() => showToast('Profile updated.')}
+        onClearDatabase={data.clearDatabase}
+        onDatabaseCleared={(count) =>
+          showToast(
+            count > 0
+              ? `Database cleared (${count} record${count === 1 ? '' : 's'} removed).`
+              : 'Database is already empty.',
+          )
+        }
       />
       <CircularDetailModal
         circular={selectedCircular}

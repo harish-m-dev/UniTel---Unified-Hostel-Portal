@@ -203,6 +203,7 @@ export interface UniTelDbResult {
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
   deleteCircular: (circularId: string) => Promise<void>;
+  clearDatabase: () => Promise<number>;
 }
 
 export function useUniTelFirestore(
@@ -1359,6 +1360,68 @@ export function useUniTelFirestore(
     }
   }, []);
 
+  const clearDatabase = useCallback(async (): Promise<number> => {
+    if (!isAdmin || !uid) {
+      throw new Error('Only the admin account can clear the database.');
+    }
+    const collectionsToClear = [
+      'enrolledStudents',
+      'leaves',
+      'repairs',
+      'messTokens',
+      'menu',
+      'circulars',
+      'technicians',
+      'users',
+    ] as const;
+    let totalDeleted = 0;
+
+    for (const colName of collectionsToClear) {
+      // Delete in bounded batches until empty (keeping the current admin's /users/{uid} doc)
+      while (true) {
+        let snap;
+        try {
+          snap = await getDocs(query(collection(db, colName), limit(300)));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, colName);
+          return totalDeleted;
+        }
+        const docsToDelete =
+          colName === 'users'
+            ? snap.docs.filter((d) => d.id !== uid)
+            : snap.docs;
+
+        if (docsToDelete.length === 0) break;
+
+        const batch = writeBatch(db);
+        for (const d of docsToDelete) {
+          batch.delete(d.ref);
+        }
+        try {
+          await batch.commit();
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, colName);
+          return totalDeleted;
+        }
+        totalDeleted += docsToDelete.length;
+
+        // If we skipped the admin doc in `users`, avoid re-reading the same page endlessly
+        if (colName === 'users' && snap.docs.length < 300) break;
+        if (snap.docs.length < 300) break;
+      }
+    }
+
+    // Clear cached daily mess token init flags so fresh sessions start clean
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith('unitel_tokens_init_')) {
+        sessionStorage.removeItem(key);
+      }
+    }
+
+    return totalDeleted;
+  }, [isAdmin, uid]);
+
   return {
     profile,
     profileLoading:
@@ -1406,5 +1469,6 @@ export function useUniTelFirestore(
     updateRepairIssue,
     addCircular,
     deleteCircular,
+    clearDatabase,
   };
 }
