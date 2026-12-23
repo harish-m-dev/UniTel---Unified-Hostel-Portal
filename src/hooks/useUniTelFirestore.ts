@@ -5,6 +5,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -15,12 +16,13 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { DAYS_OF_WEEK, isoFromToday } from '../lib/dates';
+import { DAYS_OF_WEEK, emailToDocId, isoFromToday } from '../lib/dates';
 import { db, handleFirestoreError, isAdminEmail, OperationType } from '../lib/firebase';
 import type {
   BlockName,
   Circular,
   DayMessMenu,
+  EnrolledStudent,
   LeaveRequest,
   LeaveStage,
   MealTokenStatus,
@@ -112,13 +114,31 @@ export interface ProfileDraft {
   parentPhone: string;
 }
 
+export interface EnrolledStudentDraft {
+  email: string;
+  name: string;
+  registerNo: string;
+  deptAndSec: string;
+  age: number;
+  bloodGroup: string;
+  address: string;
+  block: BlockName;
+  room: string;
+  phone: string;
+  parentName: string;
+  parentPhone: string;
+}
+
 export interface UniTelDbResult {
   profile: UserProfile | null;
   profileLoading: boolean;
   needsProfile: boolean;
+  enrollmentMissing: boolean;
+  recheckEnrollment: () => Promise<void>;
   isAdmin: boolean;
   isStaffUser: boolean;
   users: UserProfile[];
+  enrolledStudents: EnrolledStudent[];
   technicians: Technician[];
   leaveRequests: LeaveRequest[];
   repairs: RepairIssue[];
@@ -132,6 +152,12 @@ export interface UniTelDbResult {
     updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
   ) => Promise<void>;
   deleteUserRecord: (targetUid: string) => Promise<void>;
+  enrollStudent: (draft: EnrolledStudentDraft) => Promise<EnrolledStudent>;
+  updateEnrolledStudent: (
+    studentKey: string,
+    updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
+  ) => Promise<void>;
+  deleteEnrolledStudent: (studentKey: string) => Promise<void>;
   addTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
   deleteTechnician: (techId: string) => Promise<void>;
   toggleAutoPause: () => Promise<void>;
@@ -185,8 +211,12 @@ export function useUniTelFirestore(
 ): UniTelDbResult {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [enrollmentChecked, setEnrollmentChecked] = useState(false);
+  const [enrollmentMissing, setEnrollmentMissing] = useState(false);
+  const [enrollmentAttempt, setEnrollmentAttempt] = useState(0);
 
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [enrolledStudents, setEnrolledStudents] = useState<EnrolledStudent[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [myRepairs, setMyRepairs] = useState<RepairIssue[]>([]);
@@ -205,6 +235,8 @@ export function useUniTelFirestore(
     if (!uid) {
       setProfile(null);
       setProfileLoaded(false);
+      setEnrollmentChecked(false);
+      setEnrollmentMissing(false);
       return;
     }
     setProfileLoaded(false);
@@ -216,6 +248,8 @@ export function useUniTelFirestore(
           setProfile(null);
         } else {
           setProfile(snap.data() as UserProfile);
+          setEnrollmentMissing(false);
+          setEnrollmentChecked(true);
         }
         setProfileLoaded(true);
       },
@@ -225,6 +259,88 @@ export function useUniTelFirestore(
     );
     return unsub;
   }, [uid]);
+
+  // 1b. If a non-admin signed in with no profile yet, auto-create from tutor's enrolledStudents roster
+  useEffect(() => {
+    if (!uid || !email || !profileLoaded || profile !== null) return;
+    if (isAdmin) {
+      setEnrollmentChecked(true);
+      setEnrollmentMissing(false);
+      return;
+    }
+
+    let cancelled = false;
+    setEnrollmentChecked(false);
+    setEnrollmentMissing(false);
+
+    (async () => {
+      const normalizedEmail = email.trim().toLowerCase();
+      const studentKey = emailToDocId(normalizedEmail);
+      const enrolledPath = `enrolledStudents/${studentKey}`;
+      try {
+        const snap = await getDoc(doc(db, enrolledPath));
+        if (cancelled) return;
+        if (!snap.exists()) {
+          setEnrollmentMissing(true);
+          setEnrollmentChecked(true);
+          return;
+        }
+        const enrolled = snap.data() as EnrolledStudent;
+        const cleanReg =
+          sanitize(enrolled.registerNo, 32)
+            .replace(/[^a-zA-Z0-9_-]/g, '')
+            .toUpperCase() || uid.slice(0, 10).toUpperCase();
+        const created: UserProfile = {
+          uid,
+          email: normalizedEmail,
+          collegeId: cleanReg,
+          registerNo: cleanReg,
+          name: sanitize(enrolled.name, 80),
+          role: 'student',
+          block: enrolled.block,
+          floor: Math.min(10, Math.max(0, Number.parseInt(enrolled.room, 10) >= 100 ? Math.floor(Number.parseInt(enrolled.room, 10) / 100) : 0)),
+          room: sanitize(enrolled.room, 20),
+          department: sanitize(enrolled.deptAndSec, 80),
+          deptAndSec: sanitize(enrolled.deptAndSec, 80),
+          age: Math.min(99, Math.max(10, Number(enrolled.age) || 18)),
+          bloodGroup: sanitize(enrolled.bloodGroup, 8),
+          address: sanitize(enrolled.address, 300),
+          year: 0,
+          phone: sanitize(enrolled.phone, 24),
+          parentName: sanitize(enrolled.parentName, 80),
+          parentPhone: sanitize(enrolled.parentPhone, 24),
+          messAutoPauseEnabled: true,
+        };
+        await setDoc(
+          doc(db, `users/${uid}`),
+          stripUndefined({
+            ...created,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+        );
+        if (!cancelled) {
+          setProfile(created);
+          setEnrollmentMissing(false);
+          setEnrollmentChecked(true);
+        }
+      } catch (err) {
+        console.error('Could not check student enrollment:', err);
+        if (!cancelled) {
+          setEnrollmentMissing(true);
+          setEnrollmentChecked(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, email, profileLoaded, profile, isAdmin, enrollmentAttempt]);
+
+  const recheckEnrollment = useCallback(async () => {
+    setEnrollmentAttempt((n) => n + 1);
+  }, []);
 
   // 2. Subscribe to shared collections once profile exists (or admin)
   useEffect(() => {
@@ -311,6 +427,19 @@ export function useUniTelFirestore(
 
       cleanups.push(
         onSnapshot(
+          query(collection(db, 'enrolledStudents'), limit(500)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as EnrolledStudent)
+              .sort((a, b) => a.name.localeCompare(b.name));
+            setEnrolledStudents(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'enrolledStudents'),
+        ),
+      );
+
+      cleanups.push(
+        onSnapshot(
           query(collection(db, 'leaves'), limit(200)),
           (snap) => {
             const list = snap.docs
@@ -342,6 +471,7 @@ export function useUniTelFirestore(
       );
     } else {
       setUsers([]);
+      setEnrolledStudents([]);
       setStaffRepairs([]);
 
       cleanups.push(
@@ -567,6 +697,13 @@ export function useUniTelFirestore(
           .replace(/[^a-zA-Z0-9_-]/g, '')
           .toUpperCase();
       }
+      if (updates.registerNo !== undefined) {
+        const cleanReg = sanitize(updates.registerNo, 32)
+          .replace(/[^a-zA-Z0-9_-]/g, '')
+          .toUpperCase();
+        payload.registerNo = cleanReg;
+        payload.collegeId = cleanReg;
+      }
       if (updates.role !== undefined) payload.role = updates.role;
       if (updates.block !== undefined) payload.block = updates.block;
       if (updates.floor !== undefined) {
@@ -575,6 +712,20 @@ export function useUniTelFirestore(
       if (updates.room !== undefined) payload.room = sanitize(updates.room, 20);
       if (updates.department !== undefined) {
         payload.department = sanitize(updates.department, 80);
+      }
+      if (updates.deptAndSec !== undefined) {
+        const ds = sanitize(updates.deptAndSec, 80);
+        payload.deptAndSec = ds;
+        payload.department = ds;
+      }
+      if (updates.age !== undefined) {
+        payload.age = Math.min(99, Math.max(10, Number(updates.age) || 18));
+      }
+      if (updates.bloodGroup !== undefined) {
+        payload.bloodGroup = sanitize(updates.bloodGroup, 8);
+      }
+      if (updates.address !== undefined) {
+        payload.address = sanitize(updates.address, 300);
       }
       if (updates.year !== undefined) {
         payload.year = Math.min(6, Math.max(0, Number(updates.year) || 0));
@@ -597,6 +748,144 @@ export function useUniTelFirestore(
 
   const deleteUserRecord = useCallback(async (targetUid: string) => {
     const path = `users/${targetUid}`;
+    try {
+      await deleteDoc(doc(db, path));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const enrollStudent = useCallback(
+    async (draft: EnrolledStudentDraft): Promise<EnrolledStudent> => {
+      if (!uid || !profile) throw new Error('Not signed in.');
+      const normalizedEmail = draft.email.trim().toLowerCase();
+      const id = emailToDocId(normalizedEmail);
+      const cleanReg = sanitize(draft.registerNo, 32)
+        .replace(/[^a-zA-Z0-9_-]/g, '')
+        .toUpperCase();
+      const created: EnrolledStudent = {
+        id,
+        email: normalizedEmail,
+        name: sanitize(draft.name, 80),
+        registerNo: cleanReg,
+        deptAndSec: sanitize(draft.deptAndSec, 80),
+        age: Math.min(99, Math.max(10, Number(draft.age) || 18)),
+        bloodGroup: sanitize(draft.bloodGroup, 8),
+        address: sanitize(draft.address, 300),
+        block: draft.block,
+        room: sanitize(draft.room, 20),
+        phone: sanitize(draft.phone, 24),
+        parentName: sanitize(draft.parentName, 80),
+        parentPhone: sanitize(draft.parentPhone, 24),
+        enrolledByUid: uid,
+        enrolledByName: profile.name,
+        enrolledOn: isoFromToday(0),
+      };
+      const path = `enrolledStudents/${id}`;
+      try {
+        await setDoc(doc(db, path), {
+          ...created,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        return created;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [uid, profile],
+  );
+
+  const updateEnrolledStudent = useCallback(
+    async (
+      studentKey: string,
+      updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
+    ) => {
+      const target = enrolledStudents.find((s) => s.id === studentKey);
+      const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      const userSyncPayload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+
+      if (updates.name !== undefined) {
+        const val = sanitize(updates.name, 80);
+        payload.name = val;
+        userSyncPayload.name = val;
+      }
+      if (updates.registerNo !== undefined) {
+        const val = sanitize(updates.registerNo, 32)
+          .replace(/[^a-zA-Z0-9_-]/g, '')
+          .toUpperCase();
+        payload.registerNo = val;
+        userSyncPayload.registerNo = val;
+        userSyncPayload.collegeId = val;
+      }
+      if (updates.deptAndSec !== undefined) {
+        const val = sanitize(updates.deptAndSec, 80);
+        payload.deptAndSec = val;
+        userSyncPayload.deptAndSec = val;
+        userSyncPayload.department = val;
+      }
+      if (updates.age !== undefined) {
+        const val = Math.min(99, Math.max(10, Number(updates.age) || 18));
+        payload.age = val;
+        userSyncPayload.age = val;
+      }
+      if (updates.bloodGroup !== undefined) {
+        const val = sanitize(updates.bloodGroup, 8);
+        payload.bloodGroup = val;
+        userSyncPayload.bloodGroup = val;
+      }
+      if (updates.address !== undefined) {
+        const val = sanitize(updates.address, 300);
+        payload.address = val;
+        userSyncPayload.address = val;
+      }
+      if (updates.block !== undefined) {
+        payload.block = updates.block;
+        userSyncPayload.block = updates.block;
+      }
+      if (updates.room !== undefined) {
+        const val = sanitize(updates.room, 20);
+        payload.room = val;
+        userSyncPayload.room = val;
+      }
+      if (updates.phone !== undefined) {
+        const val = sanitize(updates.phone, 24);
+        payload.phone = val;
+        userSyncPayload.phone = val;
+      }
+      if (updates.parentName !== undefined) {
+        const val = sanitize(updates.parentName, 80);
+        payload.parentName = val;
+        userSyncPayload.parentName = val;
+      }
+      if (updates.parentPhone !== undefined) {
+        const val = sanitize(updates.parentPhone, 24);
+        payload.parentPhone = val;
+        userSyncPayload.parentPhone = val;
+      }
+
+      const path = `enrolledStudents/${studentKey}`;
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, path), payload);
+        if (target) {
+          const matchingUser = users.find(
+            (u) => u.email.toLowerCase() === target.email.toLowerCase(),
+          );
+          if (matchingUser) {
+            batch.update(doc(db, `users/${matchingUser.uid}`), userSyncPayload);
+          }
+        }
+        await batch.commit();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [enrolledStudents, users],
+  );
+
+  const deleteEnrolledStudent = useCallback(async (studentKey: string) => {
+    const path = `enrolledStudents/${studentKey}`;
     try {
       await deleteDoc(doc(db, path));
     } catch (err) {
@@ -1072,11 +1361,21 @@ export function useUniTelFirestore(
 
   return {
     profile,
-    profileLoading: uid !== null && !profileLoaded,
-    needsProfile: uid !== null && profileLoaded && profile === null,
+    profileLoading:
+      uid !== null && (!profileLoaded || (profile === null && !enrollmentChecked)),
+    needsProfile: uid !== null && profileLoaded && profile === null && isAdmin,
+    enrollmentMissing:
+      uid !== null &&
+      profileLoaded &&
+      profile === null &&
+      !isAdmin &&
+      enrollmentChecked &&
+      enrollmentMissing,
+    recheckEnrollment,
     isAdmin,
     isStaffUser,
     users,
+    enrolledStudents,
     technicians,
     leaveRequests,
     repairs,
@@ -1087,6 +1386,9 @@ export function useUniTelFirestore(
     updateMyProfile,
     updateUserRecord,
     deleteUserRecord,
+    enrollStudent,
+    updateEnrolledStudent,
+    deleteEnrolledStudent,
     addTechnician,
     deleteTechnician,
     toggleAutoPause,

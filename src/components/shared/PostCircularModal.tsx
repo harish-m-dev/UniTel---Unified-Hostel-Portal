@@ -118,7 +118,7 @@ export function PostCircularModal({
             maxLength={100}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g., Block B water interruption"
+            placeholder="e.g., A2 water interruption"
             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
           />
         </label>

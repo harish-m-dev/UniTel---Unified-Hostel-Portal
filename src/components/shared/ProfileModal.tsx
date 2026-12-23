@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import type { ProfileDraft } from '../../hooks/useUniTelFirestore';
-import type { BlockName, UserProfile } from '../../types/unitel';
+import { BLOCK_OPTIONS, type BlockName, type UserProfile } from '../../types/unitel';
 
 interface ProfileModalProps {
   open: boolean;
@@ -24,10 +24,7 @@ export function ProfileModal({
   const [floor, setFloor] = useState(profile.floor);
   const [room, setRoom] = useState(profile.room);
   const [department, setDepartment] = useState(profile.department);
-  const [year, setYear] = useState(profile.year);
   const [phone, setPhone] = useState(profile.phone);
-  const [parentName, setParentName] = useState(profile.parentName ?? '');
-  const [parentPhone, setParentPhone] = useState(profile.parentPhone);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,20 +38,101 @@ export function ProfileModal({
       setFloor(profile.floor);
       setRoom(profile.room);
       setDepartment(profile.department);
-      setYear(profile.year);
       setPhone(profile.phone);
-      setParentName(profile.parentName ?? '');
-      setParentPhone(profile.parentPhone);
       setError(null);
     }
   }, [open, profile]);
 
   if (!open) return null;
 
+  if (isStudent) {
+    const bioRows: { label: string; value: string; mono?: boolean }[] = [
+      { label: 'Name', value: profile.name },
+      { label: 'Register No.', value: profile.registerNo || profile.collegeId, mono: true },
+      { label: 'Dept & Sec', value: profile.deptAndSec || profile.department },
+      { label: 'Age', value: profile.age ? String(profile.age) : '—', mono: true },
+      { label: 'Blood Group', value: profile.bloodGroup || '—' },
+      { label: 'Block No.', value: profile.block },
+      { label: 'Room No.', value: profile.room, mono: true },
+      { label: 'Address', value: profile.address || '—' },
+      { label: 'Phone', value: profile.phone || '—', mono: true },
+      { label: 'Parent / Guardian', value: profile.parentName || '—' },
+      { label: 'Parent SMS / WhatsApp', value: profile.parentPhone || '—', mono: true },
+      { label: 'Email', value: profile.email },
+    ];
+
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="student-bio-title"
+        onClick={onClose}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-[460px] rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl"
+        >
+          <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div>
+              <h3 id="student-bio-title" className="text-[18px] font-bold text-[#0F172A]">
+                Student bio data
+              </h3>
+              <p className="mt-0.5 text-[12px] text-slate-500">
+                Entered and verified by your Resident Tutor.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close bio dialog"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <dl className="mt-2 max-h-[60vh] divide-y divide-slate-100 overflow-y-auto text-[13px]">
+            {bioRows.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-start justify-between gap-4 py-2.5"
+              >
+                <dt className="shrink-0 text-slate-500">{row.label}</dt>
+                <dd
+                  className={`text-right font-semibold text-[#0F172A] ${
+                    row.mono ? 'tabular-nums' : ''
+                  }`}
+                >
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-indigo-100 bg-[#EEF2FF]/50 px-3 py-2.5 text-[11.5px] text-[#3730A3]">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <span>
+              To correct any detail above, ask your Resident Tutor to update your hostel record.
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-4 w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !collegeId.trim() || !room.trim() || !department.trim()) {
-      setError('Name, College ID, Room, and Department are required.');
+      setError('Name, Staff ID, Office/Room, and Department are required.');
       return;
     }
     setSaving(true);
@@ -67,10 +145,7 @@ export function ProfileModal({
         floor: Number(floor) || 0,
         room: room.trim(),
         department: department.trim(),
-        year: Number(year) || 0,
         phone: phone.trim(),
-        parentName: isStudent ? parentName.trim() : profile.parentName ?? '',
-        parentPhone: isStudent ? parentPhone.trim() : profile.parentPhone,
       });
       onSaved();
       onClose();
@@ -97,7 +172,7 @@ export function ProfileModal({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 id="edit-profile-title" className="text-[18px] font-bold text-[#0F172A]">
-              My profile
+              Staff profile
             </h3>
             <p className="text-[12px] text-slate-500">{profile.email}</p>
           </div>
@@ -124,7 +199,7 @@ export function ProfileModal({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">College ID</span>
+            <span className="text-[12px] font-semibold text-[#0F172A]">Staff ID</span>
             <input
               type="text"
               required
@@ -144,9 +219,11 @@ export function ProfileModal({
               onChange={(e) => setBlock(e.target.value as BlockName)}
               className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-[12.5px] outline-none focus:border-[#3730A3]"
             >
-              <option value="Block A">Block A</option>
-              <option value="Block B">Block B</option>
-              <option value="Block C">Block C</option>
+              {BLOCK_OPTIONS.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
             </select>
           </label>
           <label className="block space-y-1">
@@ -161,7 +238,7 @@ export function ProfileModal({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
+            <span className="text-[12px] font-semibold text-[#0F172A]">Office</span>
             <input
               type="text"
               required
@@ -173,30 +250,17 @@ export function ProfileModal({
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_90px]">
-          <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Department</span>
-            <input
-              type="text"
-              required
-              maxLength={80}
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Year</span>
-            <input
-              type="number"
-              min={0}
-              max={6}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
-            />
-          </label>
-        </div>
+        <label className="block space-y-1">
+          <span className="text-[12px] font-semibold text-[#0F172A]">Department</span>
+          <input
+            type="text"
+            required
+            maxLength={80}
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+          />
+        </label>
 
         <label className="block space-y-1">
           <span className="text-[12px] font-semibold text-[#0F172A]">Phone</span>
@@ -208,37 +272,6 @@ export function ProfileModal({
             className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
           />
         </label>
-
-        {isStudent && (
-          <div className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-indigo-100 bg-[#EEF2FF]/45 p-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">
-                Parent / guardian name
-              </span>
-              <input
-                type="text"
-                maxLength={80}
-                value={parentName}
-                onChange={(e) => setParentName(e.target.value)}
-                placeholder="Parent name"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none focus:border-[#3730A3]"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">
-                Parent SMS / WhatsApp
-              </span>
-              <input
-                type="tel"
-                maxLength={24}
-                value={parentPhone}
-                onChange={(e) => setParentPhone(e.target.value)}
-                placeholder="+91 98765 43210"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
-              />
-            </label>
-          </div>
-        )}
 
         {error && (
           <p className="rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-[#BE123C]">

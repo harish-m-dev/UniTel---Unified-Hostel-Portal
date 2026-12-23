@@ -2,11 +2,24 @@ export type Role = 'student' | 'tutor' | 'supervisor';
 
 export type StudentTab = 'home' | 'leave' | 'mess' | 'repairs';
 
-export type TutorSection = 'leave' | 'complaints' | 'circulars';
+export type TutorSection = 'leave' | 'students' | 'complaints' | 'circulars';
 
 export type SupervisorSection = 'issues' | 'records' | 'mess' | 'circulars' | 'team';
 
-export type BlockName = 'Block A' | 'Block B' | 'Block C';
+export type BlockName = 'A1' | 'A2' | 'A3' | 'B1';
+
+export const BLOCK_OPTIONS: BlockName[] = ['A1', 'A2', 'A3', 'B1'];
+
+export const BLOOD_GROUP_OPTIONS = [
+  'A+',
+  'A-',
+  'B+',
+  'B-',
+  'AB+',
+  'AB-',
+  'O+',
+  'O-',
+] as const;
 
 export type LeaveStage =
   | 'Submitted'
@@ -26,16 +39,40 @@ export type MealTokenStatus = 'Used' | 'Available' | 'Upcoming' | 'Paused';
 
 export type CircularTag = 'Pinned' | 'New' | 'Fixed' | 'Outage' | 'Info';
 
+export interface EnrolledStudent {
+  id: string; // deterministic slug from lowercase email
+  email: string;
+  name: string;
+  registerNo: string;
+  deptAndSec: string;
+  age: number;
+  bloodGroup: string;
+  address: string;
+  block: BlockName;
+  room: string;
+  phone: string;
+  parentName: string;
+  parentPhone: string;
+  enrolledByUid: string;
+  enrolledByName: string;
+  enrolledOn: string; // ISO yyyy-mm-dd
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
-  collegeId: string;
+  collegeId: string; // registerNo for students, staff ID for staff
+  registerNo?: string;
   name: string;
   role: Role;
   block: BlockName;
   floor: number;
   room: string;
-  department: string;
+  department: string; // deptAndSec for students
+  deptAndSec?: string;
+  age?: number;
+  bloodGroup?: string;
+  address?: string;
   year: number;
   phone: string;
   parentName?: string;

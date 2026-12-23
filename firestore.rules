@@ -80,21 +80,50 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'email', 'collegeId', 'name', 'role', 'block', 'floor', 'room', 'department', 'year', 'phone', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'collegeId', 'name', 'role', 'block', 'floor', 'room', 'department', 'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'collegeId', 'registerNo', 'name', 'role', 'block', 'floor', 'room', 'department', 'deptAndSec', 'age', 'bloodGroup', 'address', 'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) &&
         isValidString(data.email, 5, 160) &&
         isValidId(data.collegeId) &&
+        isOptionalString(data, 'registerNo', 32) &&
         isValidString(data.name, 1, 80) &&
         (data.role in ['student', 'tutor', 'supervisor']) &&
-        (data.block in ['Block A', 'Block B', 'Block C']) &&
+        (data.block in ['A1', 'A2', 'A3', 'B1']) &&
         (data.floor is number && data.floor >= 0 && data.floor <= 10) &&
         isValidString(data.room, 1, 20) &&
         isValidString(data.department, 1, 80) &&
+        isOptionalString(data, 'deptAndSec', 80) &&
+        (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 99)) &&
+        isOptionalString(data, 'bloodGroup', 8) &&
+        isOptionalString(data, 'address', 300) &&
         (data.year is number && data.year >= 0 && data.year <= 6) &&
         isValidString(data.phone, 0, 24) &&
         isOptionalString(data, 'parentName', 80) &&
         isValidString(data.parentPhone, 0, 24) &&
         data.messAutoPauseEnabled is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnrolledStudent(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'enrolledByUid', 'enrolledByName', 'enrolledOn', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'enrolledByUid', 'enrolledByName', 'enrolledOn', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.email, 5, 160) &&
+        data.email.matches('^[^@\\s]+@psgitech\\.ac\\.in$') &&
+        isValidString(data.name, 1, 80) &&
+        isValidId(data.registerNo) &&
+        isValidString(data.deptAndSec, 1, 80) &&
+        (data.age is number && data.age >= 10 && data.age <= 99) &&
+        isValidString(data.bloodGroup, 1, 8) &&
+        isValidString(data.address, 1, 300) &&
+        (data.block in ['A1', 'A2', 'A3', 'B1']) &&
+        isValidString(data.room, 1, 20) &&
+        isValidString(data.phone, 0, 24) &&
+        isValidString(data.parentName, 1, 80) &&
+        isValidString(data.parentPhone, 1, 24) &&
+        isValidId(data.enrolledByUid) &&
+        isValidString(data.enrolledByName, 1, 80) &&
+        isIsoDate(data.enrolledOn) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -130,7 +159,7 @@ service cloud.firestore {
         isValidId(data.id) &&
         isValidString(data.title, 1, 80) &&
         (data.category in ['Plumbing', 'Electrical', 'Carpentry', 'Other']) &&
-        (data.block in ['Block A', 'Block B', 'Block C']) &&
+        (data.block in ['A1', 'A2', 'A3', 'B1']) &&
         isValidString(data.location, 1, 80) &&
         isValidId(data.reportedByUid) &&
         isValidId(data.reportedById) &&
@@ -202,6 +231,10 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function myEnrolledKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
     // ------------------------------------------------------------------
     // Shared Users Collection (RBAC Role Authority)
     // ------------------------------------------------------------------
@@ -215,7 +248,10 @@ service cloud.firestore {
         isValidUser(incoming()) &&
         incoming().uid == uid &&
         incoming().email.lower() == request.auth.token.email.lower() &&
-        (incoming().role == 'student' || isAdmin()) &&
+        (
+          isAdmin() ||
+          (incoming().role == 'student' && exists(/databases/$(database)/documents/enrolledStudents/$(myEnrolledKey())))
+        ) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
@@ -230,22 +266,57 @@ service cloud.firestore {
           (
             request.auth.uid == uid &&
             incoming().role == existing().role &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'collegeId', 'name', 'block', 'floor', 'room',
-              'department', 'year', 'phone', 'parentName', 'parentPhone',
-              'messAutoPauseEnabled', 'updatedAt'
-            ])
+            (
+              (existing().role == 'student' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['messAutoPauseEnabled', 'updatedAt'])) ||
+              (existing().role != 'student' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'collegeId', 'name', 'block', 'floor', 'room',
+                  'department', 'year', 'phone',
+                  'messAutoPauseEnabled', 'updatedAt'
+                ]))
+            )
           ) ||
           (
-            isSupervisor() &&
+            isStaff() &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'collegeId', 'name', 'role', 'block', 'floor', 'room',
-              'department', 'year', 'phone', 'parentName', 'parentPhone', 'updatedAt'
+              'collegeId', 'registerNo', 'name', 'role', 'block', 'floor', 'room',
+              'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
+              'year', 'phone', 'parentName', 'parentPhone', 'updatedAt'
             ])
           )
         );
 
       allow delete: if isSupervisor() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Enrolled Students Roster (Only Resident Tutors can add new students)
+    // ------------------------------------------------------------------
+    match /enrolledStudents/{studentKey} {
+      allow get: if isVerifiedUser() && isValidId(studentKey) && (
+        isStaff() || studentKey == myEnrolledKey()
+      );
+      allow list: if isStaff();
+
+      allow create: if isTutor() &&
+        isValidId(studentKey) &&
+        isValidEnrolledStudent(incoming()) &&
+        incoming().id == studentKey &&
+        incoming().enrolledByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isStaff() &&
+        isValidId(studentKey) &&
+        isValidEnrolledStudent(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().email == existing().email &&
+        incoming().enrolledByUid == existing().enrolledByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isStaff() && isValidId(studentKey);
     }
 
     // ------------------------------------------------------------------

@@ -54,8 +54,9 @@ export function StudentHomeView({
             Welcome, {student.name}
           </h1>
           <p className="mt-1 text-[13px] font-medium text-slate-500">
-            College ID: {student.collegeId} • {student.block} • Floor {student.floor} • Room{' '}
+            Reg No: {student.registerNo || student.collegeId} • Block {student.block} • Room{' '}
             {student.room}
+            {student.deptAndSec ? ` • ${student.deptAndSec}` : ''}
           </p>
         </div>
 

@@ -47,3 +47,9 @@ export function deriveCollegeIdFromEmail(email: string | null | undefined): stri
   const local = email.split('@')[0] ?? '';
   return local.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase().slice(0, 20);
 }
+
+/** Convert an email address into a safe deterministic Firestore document ID. */
+export function emailToDocId(email: string): string {
+  return email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 120);
+}
+

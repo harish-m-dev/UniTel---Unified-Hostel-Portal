@@ -16,7 +16,7 @@ import { StudentLeaveView } from './components/student/StudentLeaveView';
 import { StudentMessView } from './components/student/StudentMessView';
 import { StudentRepairsView } from './components/student/StudentRepairsView';
 import { useDemoStore } from './hooks/useDemoStore';
-import { useUniTelFirestore, type ProfileDraft } from './hooks/useUniTelFirestore';
+import { useUniTelFirestore, type EnrolledStudentDraft, type ProfileDraft } from './hooks/useUniTelFirestore';
 import { isoFromToday } from './lib/dates';
 import {
   ADMIN_EMAIL,
@@ -27,6 +27,7 @@ import {
 import type {
   Circular,
   DayMessMenu,
+  EnrolledStudent,
   LeaveRequest,
   LeaveStage,
   MealType,
@@ -82,6 +83,7 @@ function canAccessPortal(
 interface PortalViewData {
   profile: UserProfile;
   users: UserProfile[];
+  enrolledStudents: EnrolledStudent[];
   technicians: Technician[];
   leaveRequests: LeaveRequest[];
   repairs: RepairIssue[];
@@ -94,6 +96,12 @@ interface PortalViewData {
     updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
   ) => Promise<void>;
   deleteUserRecord: (targetUid: string) => Promise<void>;
+  enrollStudent: (draft: EnrolledStudentDraft) => Promise<EnrolledStudent>;
+  updateEnrolledStudent: (
+    studentKey: string,
+    updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
+  ) => Promise<void>;
+  deleteEnrolledStudent: (studentKey: string) => Promise<void>;
   addTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
   deleteTechnician: (techId: string) => Promise<void>;
   toggleAutoPause: () => Promise<void>;
@@ -264,10 +272,14 @@ function PortalShell({
           <ResidentTutorView
             profile={profile}
             users={data.users}
+            enrolledStudents={data.enrolledStudents}
             technicians={data.technicians}
             leaveRequests={data.leaveRequests}
             repairs={data.repairs}
             circulars={data.circulars}
+            onEnrollStudent={data.enrollStudent}
+            onUpdateEnrolledStudent={data.updateEnrolledStudent}
+            onDeleteEnrolledStudent={data.deleteEnrolledStudent}
             onMarkParentNotified={data.markParentNotified}
             onUpdateLeaveStage={data.updateLeaveStage}
             onUpdateRepairIssue={data.updateRepairIssue}
@@ -373,6 +385,41 @@ function UniTelWorkspace({
         <p className="text-[13.5px] font-medium text-slate-500">
           Loading your hostel account...
         </p>
+      </div>
+    );
+  }
+
+  if (db.enrollmentMissing) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
+        <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 bg-white p-7 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-[20px] font-bold text-[#0F172A]">
+            Not enrolled yet
+          </h1>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
+            Your email (<span className="font-semibold text-[#0F172A]">{user.email}</span>)
+            has not been added to the hostel roster yet. Only students enrolled by a{' '}
+            <span className="font-semibold">Resident Tutor</span> can sign in through the
+            Student portal.
+          </p>
+          <button
+            type="button"
+            onClick={() => void db.recheckEnrollment()}
+            className="mt-6 w-full rounded-xl bg-[#0F172A] py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+          >
+            Check enrollment again
+          </button>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="mt-2.5 w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
     );
   }

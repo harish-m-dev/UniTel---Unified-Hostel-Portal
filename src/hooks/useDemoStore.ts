@@ -7,10 +7,11 @@ import {
   DEMO_TUTOR_UID,
   type DemoState,
 } from '../data/demoState';
-import { DAYS_OF_WEEK, isoFromToday } from '../lib/dates';
+import { DAYS_OF_WEEK, emailToDocId, isoFromToday } from '../lib/dates';
 import type {
   Circular,
   DayMessMenu,
+  EnrolledStudent,
   LeaveRequest,
   LeaveStage,
   MealTokenStatus,
@@ -22,7 +23,7 @@ import type {
   Technician,
   UserProfile,
 } from '../types/unitel';
-import type { ProfileDraft } from './useUniTelFirestore';
+import type { EnrolledStudentDraft, ProfileDraft } from './useUniTelFirestore';
 
 function loadDemoState(): DemoState {
   try {
@@ -31,6 +32,7 @@ function loadDemoState(): DemoState {
     const parsed = JSON.parse(raw) as Partial<DemoState>;
     if (
       !Array.isArray(parsed.users) ||
+      !Array.isArray(parsed.enrolledStudents) ||
       !Array.isArray(parsed.repairs) ||
       !Array.isArray(parsed.leaveRequests) ||
       !Array.isArray(parsed.messTokens) ||
@@ -169,6 +171,92 @@ export function useDemoStore(role: Role) {
     setState((prev) => ({
       ...prev,
       users: prev.users.filter((u) => u.uid !== targetUid),
+    }));
+  }, []);
+
+  const enrollStudent = useCallback(
+    async (draft: EnrolledStudentDraft): Promise<EnrolledStudent> => {
+      const normalizedEmail = draft.email.trim().toLowerCase();
+      const created: EnrolledStudent = {
+        id: emailToDocId(normalizedEmail),
+        email: normalizedEmail,
+        name: draft.name.trim(),
+        registerNo: draft.registerNo.trim().toUpperCase(),
+        deptAndSec: draft.deptAndSec.trim(),
+        age: Math.min(99, Math.max(10, Number(draft.age) || 18)),
+        bloodGroup: draft.bloodGroup.trim(),
+        address: draft.address.trim(),
+        block: draft.block,
+        room: draft.room.trim(),
+        phone: draft.phone.trim(),
+        parentName: draft.parentName.trim(),
+        parentPhone: draft.parentPhone.trim(),
+        enrolledByUid: profile.uid,
+        enrolledByName: profile.name,
+        enrolledOn: isoFromToday(0),
+      };
+      setState((prev) => ({
+        ...prev,
+        enrolledStudents: [
+          created,
+          ...prev.enrolledStudents.filter((s) => s.id !== created.id),
+        ].sort((a, b) => a.name.localeCompare(b.name)),
+      }));
+      return created;
+    },
+    [profile.uid, profile.name],
+  );
+
+  const updateEnrolledStudent = useCallback(
+    async (
+      studentKey: string,
+      updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
+    ) => {
+      setState((prev) => {
+        const target = prev.enrolledStudents.find((s) => s.id === studentKey);
+        if (!target) return prev;
+        const nextEnrolled: EnrolledStudent = {
+          ...target,
+          ...updates,
+          registerNo:
+            updates.registerNo !== undefined
+              ? updates.registerNo.trim().toUpperCase()
+              : target.registerNo,
+        };
+        return {
+          ...prev,
+          enrolledStudents: prev.enrolledStudents.map((s) =>
+            s.id === studentKey ? nextEnrolled : s,
+          ),
+          users: prev.users.map((u) => {
+            if (u.email.toLowerCase() !== target.email.toLowerCase()) return u;
+            return {
+              ...u,
+              name: nextEnrolled.name,
+              collegeId: nextEnrolled.registerNo,
+              registerNo: nextEnrolled.registerNo,
+              deptAndSec: nextEnrolled.deptAndSec,
+              department: nextEnrolled.deptAndSec,
+              age: nextEnrolled.age,
+              bloodGroup: nextEnrolled.bloodGroup,
+              address: nextEnrolled.address,
+              block: nextEnrolled.block,
+              room: nextEnrolled.room,
+              phone: nextEnrolled.phone,
+              parentName: nextEnrolled.parentName,
+              parentPhone: nextEnrolled.parentPhone,
+            };
+          }),
+        };
+      });
+    },
+    [],
+  );
+
+  const deleteEnrolledStudent = useCallback(async (studentKey: string) => {
+    setState((prev) => ({
+      ...prev,
+      enrolledStudents: prev.enrolledStudents.filter((s) => s.id !== studentKey),
     }));
   }, []);
 
@@ -537,6 +625,7 @@ export function useDemoStore(role: Role) {
   return {
     profile,
     users: state.users,
+    enrolledStudents: state.enrolledStudents,
     technicians: state.technicians,
     leaveRequests: state.leaveRequests,
     repairs: state.repairs,
@@ -547,6 +636,9 @@ export function useDemoStore(role: Role) {
     updateMyProfile,
     updateUserRecord,
     deleteUserRecord,
+    enrollStudent,
+    updateEnrolledStudent,
+    deleteEnrolledStudent,
     addTechnician,
     deleteTechnician,
     toggleAutoPause,

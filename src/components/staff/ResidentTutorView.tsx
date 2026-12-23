@@ -12,34 +12,49 @@ import {
   Search,
   Trash2,
   UserCircle,
+  UserPlus,
+  Users,
 } from 'lucide-react';
+import type { EnrolledStudentDraft } from '../../hooks/useUniTelFirestore';
 import { formatDateRange, formatShortDate } from '../../lib/dates';
 import {
   buildLeaveParentMessage,
   getSmsUrl,
   getWhatsAppUrl,
 } from '../../lib/parentAlerts';
-import type {
-  Circular,
-  LeaveRequest,
-  LeaveStage,
-  RepairIssue,
-  RepairStatus,
-  Technician,
-  TutorSection,
-  UserProfile,
+import {
+  BLOCK_OPTIONS,
+  BLOOD_GROUP_OPTIONS,
+  type BlockName,
+  type Circular,
+  type EnrolledStudent,
+  type LeaveRequest,
+  type LeaveStage,
+  type RepairIssue,
+  type RepairStatus,
+  type Technician,
+  type TutorSection,
+  type UserProfile,
 } from '../../types/unitel';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
 import { UniTelLogo } from '../shared/UniTelLogo';
+import { EnrollStudentModal } from './EnrollStudentModal';
 
 interface ResidentTutorViewProps {
   profile: UserProfile;
   users: UserProfile[];
+  enrolledStudents: EnrolledStudent[];
   technicians: Technician[];
   leaveRequests: LeaveRequest[];
   repairs: RepairIssue[];
   circulars: Circular[];
+  onEnrollStudent: (draft: EnrolledStudentDraft) => Promise<EnrolledStudent>;
+  onUpdateEnrolledStudent: (
+    studentKey: string,
+    updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
+  ) => Promise<void>;
+  onDeleteEnrolledStudent: (studentKey: string) => Promise<void>;
   onMarkParentNotified: (leaveId: string) => Promise<void>;
   onUpdateLeaveStage: (
     leaveId: string,
@@ -73,10 +88,14 @@ const LEAVE_FILTER_OPTIONS = [
 export function ResidentTutorView({
   profile,
   users,
+  enrolledStudents,
   technicians,
   leaveRequests,
   repairs,
   circulars,
+  onEnrollStudent,
+  onUpdateEnrolledStudent,
+  onDeleteEnrolledStudent,
   onMarkParentNotified,
   onUpdateLeaveStage,
   onUpdateRepairIssue,
@@ -90,13 +109,67 @@ export function ResidentTutorView({
   const [statusFilter, setStatusFilter] =
     useState<(typeof LEAVE_FILTER_OPTIONS)[number]>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedLeaveId, setSelectedLeaveId] = useState<string>('');
   const [selectedComplaintId, setSelectedComplaintId] = useState<string>('');
   const [noteInput, setNoteInput] = useState('');
   const [selectedTech, setSelectedTech] = useState('');
   const [showNoticeModal, setShowNoticeModal] = useState(false);
+  const [showEnrollModal, setShowEnrollModal] = useState(false);
+
+  // Selected enrolled student bio editor state
+  const [stuName, setStuName] = useState('');
+  const [stuRegNo, setStuRegNo] = useState('');
+  const [stuDeptSec, setStuDeptSec] = useState('');
+  const [stuAge, setStuAge] = useState('19');
+  const [stuBlood, setStuBlood] = useState('O+');
+  const [stuBlock, setStuBlock] = useState<BlockName>('A1');
+  const [stuRoom, setStuRoom] = useState('');
+  const [stuAddress, setStuAddress] = useState('');
+  const [stuPhone, setStuPhone] = useState('');
+  const [stuParentName, setStuParentName] = useState('');
+  const [stuParentPhone, setStuParentPhone] = useState('');
 
   const userByUid = useMemo(() => new Map(users.map((u) => [u.uid, u])), [users]);
+  const signedInEmails = useMemo(
+    () => new Set(users.map((u) => u.email.toLowerCase())),
+    [users],
+  );
+
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return enrolledStudents;
+    return enrolledStudents.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.registerNo.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        s.deptAndSec.toLowerCase().includes(q) ||
+        `${s.block} ${s.room}`.toLowerCase().includes(q),
+    );
+  }, [enrolledStudents, studentSearch]);
+
+  const activeStudent =
+    filteredStudents.find((s) => s.id === selectedStudentId) ??
+    filteredStudents[0] ??
+    null;
+
+  useEffect(() => {
+    if (activeStudent) {
+      setStuName(activeStudent.name);
+      setStuRegNo(activeStudent.registerNo);
+      setStuDeptSec(activeStudent.deptAndSec);
+      setStuAge(String(activeStudent.age));
+      setStuBlood(activeStudent.bloodGroup);
+      setStuBlock(activeStudent.block);
+      setStuRoom(activeStudent.room);
+      setStuAddress(activeStudent.address);
+      setStuPhone(activeStudent.phone);
+      setStuParentName(activeStudent.parentName);
+      setStuParentPhone(activeStudent.parentPhone);
+    }
+  }, [activeStudent?.id]);
 
   const filteredLeaves = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -277,6 +350,29 @@ export function ResidentTutorView({
     }
   };
 
+  const handleSaveStudentBio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeStudent) return;
+    try {
+      await onUpdateEnrolledStudent(activeStudent.id, {
+        name: stuName.trim() || activeStudent.name,
+        registerNo: stuRegNo.trim() || activeStudent.registerNo,
+        deptAndSec: stuDeptSec.trim() || activeStudent.deptAndSec,
+        age: Number(stuAge) || activeStudent.age,
+        bloodGroup: stuBlood,
+        block: stuBlock,
+        room: stuRoom.trim() || activeStudent.room,
+        address: stuAddress.trim() || activeStudent.address,
+        phone: stuPhone.trim(),
+        parentName: stuParentName.trim() || activeStudent.parentName,
+        parentPhone: stuParentPhone.trim() || activeStudent.parentPhone,
+      });
+      onToast(`Updated bio for ${stuName.trim() || activeStudent.name}.`);
+    } catch {
+      onToast('Could not update student bio. Please try again.', 'error');
+    }
+  };
+
   const approveButtonLabel =
     activeLeave?.stage === 'Submitted'
       ? 'Send to parent'
@@ -327,6 +423,7 @@ export function ResidentTutorView({
             {(
               [
                 { id: 'leave', label: 'Leave requests', icon: CalendarArrowUp },
+                { id: 'students', label: 'Students', icon: Users },
                 { id: 'complaints', label: 'Open complaints', icon: List },
                 { id: 'circulars', label: 'Circulars & alerts', icon: Megaphone },
               ] as const
@@ -385,23 +482,33 @@ export function ResidentTutorView({
               {profile.name}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowNoticeModal(true)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
-            <span>Issue circular</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowEnrollModal(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#3730A3]/25 bg-[#EEF2FF] px-3.5 py-2 text-[12.5px] font-semibold text-[#3730A3] transition-colors hover:bg-indigo-100 cursor-pointer"
+            >
+              <UserPlus className="h-3.5 w-3.5" strokeWidth={2.2} />
+              <span>Add student</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNoticeModal(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+              <span>Issue circular</span>
+            </button>
+          </div>
         </div>
 
         {/* Summary KPI strip */}
         <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:grid-cols-4 sm:px-7">
           {[
+            { label: 'Enrolled students', value: enrolledStudents.length },
             { label: 'Pending leaves', value: pendingLeaveCount },
             { label: 'Open complaints', value: openComplaintCount },
             { label: 'Active outages', value: activeOutages.length },
-            { label: 'Circulars', value: circulars.length },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -583,6 +690,103 @@ export function ResidentTutorView({
               </section>
             )}
 
+            {section === 'students' && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div>
+                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                      Enrolled students
+                    </h2>
+                    <p className="mt-0.5 text-[12px] text-slate-500">
+                      Only students enrolled here can sign in through the Student portal.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="relative block">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={studentSearch}
+                        onChange={(e) => setStudentSearch(e.target.value)}
+                        placeholder="Search students..."
+                        className="w-44 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowEnrollModal(true)}
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Enroll</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[600px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <th className="px-5 py-2.5">Student</th>
+                        <th className="px-4 py-2.5">Register No.</th>
+                        <th className="px-4 py-2.5">Dept &amp; Sec</th>
+                        <th className="px-4 py-2.5">Block / Room</th>
+                        <th className="px-4 py-2.5">Blood</th>
+                        <th className="px-5 py-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-[13px]">
+                      {filteredStudents.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="px-5 py-10 text-center text-[13px] text-slate-500"
+                          >
+                            No students enrolled yet. Click <strong>Add student</strong> to enroll a resident.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredStudents.map((stu) => {
+                          const selected = activeStudent?.id === stu.id;
+                          const signedIn = signedInEmails.has(stu.email.toLowerCase());
+                          return (
+                            <tr
+                              key={stu.id}
+                              onClick={() => setSelectedStudentId(stu.id)}
+                              className={`cursor-pointer transition-colors ${
+                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                              }`}
+                            >
+                              <td className="px-5 py-3">
+                                <p className="font-semibold text-[#0F172A]">{stu.name}</p>
+                                <p className="text-[11.5px] text-slate-400">{stu.email}</p>
+                              </td>
+                              <td className="px-4 py-3 font-medium text-slate-700 tabular-nums">
+                                {stu.registerNo}
+                              </td>
+                              <td className="px-4 py-3 text-slate-600">{stu.deptAndSec}</td>
+                              <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                {stu.block} / {stu.room}
+                              </td>
+                              <td className="px-4 py-3 font-semibold text-[#BE123C]">
+                                {stu.bloodGroup}
+                              </td>
+                              <td className="px-5 py-3">
+                                <StatusPill
+                                  status={signedIn ? 'Approved' : 'Upcoming'}
+                                  label={signedIn ? 'Active' : 'Enrolled'}
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
             {section === 'circulars' && (
               <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
@@ -645,7 +849,185 @@ export function ResidentTutorView({
           </div>
 
           <aside className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:sticky xl:top-6">
-            {section === 'circulars' ? (
+            {section === 'students' && activeStudent ? (
+              <form onSubmit={handleSaveStudentBio} className="space-y-2.5">
+                <div className="border-b border-slate-100 pb-3">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    {activeStudent.name}
+                  </h2>
+                  <p className="truncate text-[11.5px] text-slate-500">
+                    {activeStudent.email}
+                  </p>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[#0F172A]">Name</span>
+                  <input
+                    type="text"
+                    value={stuName}
+                    onChange={(e) => setStuName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  />
+                </label>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block space-y-1">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                      Register No.
+                    </span>
+                    <input
+                      type="text"
+                      value={stuRegNo}
+                      onChange={(e) => setStuRegNo(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                      Dept &amp; Sec
+                    </span>
+                    <input
+                      type="text"
+                      value={stuDeptSec}
+                      onChange={(e) => setStuDeptSec(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block space-y-1">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A]">Age</span>
+                    <input
+                      type="number"
+                      min={10}
+                      max={99}
+                      value={stuAge}
+                      onChange={(e) => setStuAge(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                      Blood group
+                    </span>
+                    <select
+                      value={stuBlood}
+                      onChange={(e) => setStuBlood(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                    >
+                      {BLOOD_GROUP_OPTIONS.map((bg) => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block space-y-1">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                      Block No.
+                    </span>
+                    <select
+                      value={stuBlock}
+                      onChange={(e) => setStuBlock(e.target.value as BlockName)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                    >
+                      {BLOCK_OPTIONS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                      Room No.
+                    </span>
+                    <input
+                      type="text"
+                      value={stuRoom}
+                      onChange={(e) => setStuRoom(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                    Address
+                  </span>
+                  <input
+                    type="text"
+                    value={stuAddress}
+                    onChange={(e) => setStuAddress(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                    Student phone
+                  </span>
+                  <input
+                    type="tel"
+                    value={stuPhone}
+                    onChange={(e) => setStuPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                  />
+                </label>
+
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-indigo-50/50 p-2.5">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-[#0F172A]">
+                      Parent name
+                    </span>
+                    <input
+                      type="text"
+                      value={stuParentName}
+                      onChange={(e) => setStuParentName(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-[#0F172A]">
+                      Parent phone
+                    </span>
+                    <input
+                      type="tel"
+                      value={stuParentPhone}
+                      onChange={(e) => setStuParentPhone(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#0F172A] py-2 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  Save student bio
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const targetId = activeStudent.id;
+                    const label = activeStudent.name;
+                    try {
+                      await onDeleteEnrolledStudent(targetId);
+                      onToast(`Removed ${label} from roster.`);
+                    } catch {
+                      onToast('Could not remove student.', 'error');
+                    }
+                  }}
+                  className="w-full rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+                >
+                  Remove from roster
+                </button>
+              </form>
+            ) : section === 'circulars' ? (
               <div className="space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-100 pb-3.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#BE123C]">
@@ -942,6 +1324,16 @@ export function ResidentTutorView({
               ? `Outage alert "${created.title}" published.`
               : `Circular "${created.title}" published.`,
           );
+        }}
+      />
+      <EnrollStudentModal
+        open={showEnrollModal}
+        onClose={() => setShowEnrollModal(false)}
+        onEnroll={onEnrollStudent}
+        onEnrolled={(stu) => {
+          setSelectedStudentId(stu.id);
+          setSection('students');
+          onToast(`Enrolled ${stu.name} (${stu.registerNo}).`);
         }}
       />
     </div>

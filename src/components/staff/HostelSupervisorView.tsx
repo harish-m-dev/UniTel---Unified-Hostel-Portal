@@ -15,17 +15,19 @@ import {
   Wrench,
 } from 'lucide-react';
 import { DAYS_OF_WEEK, formatDateRange, formatShortDate } from '../../lib/dates';
-import type {
-  BlockName,
-  Circular,
-  DayMessMenu,
-  LeaveRequest,
-  RepairIssue,
-  RepairStatus,
-  Role,
-  SupervisorSection,
-  Technician,
-  UserProfile,
+import {
+  BLOCK_OPTIONS,
+  BLOOD_GROUP_OPTIONS,
+  type BlockName,
+  type Circular,
+  type DayMessMenu,
+  type LeaveRequest,
+  type RepairIssue,
+  type RepairStatus,
+  type Role,
+  type SupervisorSection,
+  type Technician,
+  type UserProfile,
 } from '../../types/unitel';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
@@ -77,7 +79,7 @@ type InspectorMode =
   | { kind: 'resident'; uid: string }
   | { kind: 'leave'; leaveId: string };
 
-const BLOCK_FILTERS: ('All' | BlockName)[] = ['All', 'Block A', 'Block B', 'Block C'];
+const BLOCK_FILTERS: ('All' | BlockName)[] = ['All', ...BLOCK_OPTIONS];
 const STATUS_FILTERS: ('All' | RepairStatus)[] = [
   'All',
   'Open',
@@ -192,20 +194,34 @@ export function HostelSupervisorView({
       : null;
 
   const [resName, setResName] = useState('');
+  const [resRegNo, setResRegNo] = useState('');
+  const [resDeptSec, setResDeptSec] = useState('');
+  const [resAge, setResAge] = useState('19');
+  const [resBlood, setResBlood] = useState('O+');
+  const [resAddress, setResAddress] = useState('');
   const [resRole, setResRole] = useState<Role>('student');
-  const [resBlock, setResBlock] = useState<BlockName>('Block A');
+  const [resBlock, setResBlock] = useState<BlockName>('A1');
   const [resFloor, setResFloor] = useState(1);
   const [resRoom, setResRoom] = useState('');
   const [resPhone, setResPhone] = useState('');
+  const [resParentName, setResParentName] = useState('');
+  const [resParentPhone, setResParentPhone] = useState('');
 
   useEffect(() => {
     if (editingUser) {
       setResName(editingUser.name);
+      setResRegNo(editingUser.registerNo || editingUser.collegeId);
+      setResDeptSec(editingUser.deptAndSec || editingUser.department);
+      setResAge(editingUser.age ? String(editingUser.age) : '19');
+      setResBlood(editingUser.bloodGroup || 'O+');
+      setResAddress(editingUser.address || '');
       setResRole(editingUser.role);
       setResBlock(editingUser.block);
       setResFloor(editingUser.floor);
       setResRoom(editingUser.room);
       setResPhone(editingUser.phone);
+      setResParentName(editingUser.parentName || '');
+      setResParentPhone(editingUser.parentPhone || '');
     }
   }, [editingUser?.uid]);
 
@@ -251,11 +267,18 @@ export function HostelSupervisorView({
     try {
       await onUpdateUserRecord(editingUser.uid, {
         name: resName.trim() || editingUser.name,
+        registerNo: resRegNo.trim() || editingUser.collegeId,
+        deptAndSec: resDeptSec.trim() || editingUser.department,
+        age: resRole === 'student' ? Number(resAge) || 18 : editingUser.age,
+        bloodGroup: resRole === 'student' ? resBlood : editingUser.bloodGroup,
+        address: resRole === 'student' ? resAddress.trim() : editingUser.address,
         role: resRole,
         block: resBlock,
         floor: Number(resFloor) || 0,
         room: resRoom.trim() || editingUser.room,
         phone: resPhone.trim(),
+        parentName: resRole === 'student' ? resParentName.trim() : '',
+        parentPhone: resRole === 'student' ? resParentPhone.trim() : '',
       });
       onToast(`Updated account ${editingUser.name}.`);
     } catch {
@@ -1068,33 +1091,118 @@ export function HostelSupervisorView({
                       onChange={(e) => setResBlock(e.target.value as BlockName)}
                       className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
                     >
-                      <option value="Block A">Block A</option>
-                      <option value="Block B">Block B</option>
-                      <option value="Block C">Block C</option>
+                      {BLOCK_OPTIONS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">Floor</span>
+                    <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
                     <input
-                      type="number"
-                      min={0}
-                      max={10}
-                      value={resFloor}
-                      onChange={(e) => setResFloor(Number(e.target.value))}
+                      type="text"
+                      value={resRoom}
+                      onChange={(e) => setResRoom(e.target.value)}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
                     />
                   </label>
                 </div>
 
-                <label className="block space-y-1">
-                  <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
-                  <input
-                    type="text"
-                    value={resRoom}
-                    onChange={(e) => setResRoom(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
-                  />
-                </label>
+                {resRole === 'student' && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block space-y-1">
+                        <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                          Register No.
+                        </span>
+                        <input
+                          type="text"
+                          value={resRegNo}
+                          onChange={(e) => setResRegNo(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                          Dept &amp; Sec
+                        </span>
+                        <input
+                          type="text"
+                          value={resDeptSec}
+                          onChange={(e) => setResDeptSec(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                        />
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block space-y-1">
+                        <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                          Age
+                        </span>
+                        <input
+                          type="number"
+                          min={10}
+                          max={99}
+                          value={resAge}
+                          onChange={(e) => setResAge(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                          Blood group
+                        </span>
+                        <select
+                          value={resBlood}
+                          onChange={(e) => setResBlood(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                        >
+                          {BLOOD_GROUP_OPTIONS.map((bg) => (
+                            <option key={bg} value={bg}>
+                              {bg}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                        Address
+                      </span>
+                      <input
+                        type="text"
+                        value={resAddress}
+                        onChange={(e) => setResAddress(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-indigo-50/50 p-2.5">
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-[#0F172A]">
+                          Parent name
+                        </span>
+                        <input
+                          type="text"
+                          value={resParentName}
+                          onChange={(e) => setResParentName(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3]"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-[#0F172A]">
+                          Parent phone
+                        </span>
+                        <input
+                          type="tel"
+                          value={resParentPhone}
+                          onChange={(e) => setResParentPhone(e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3] tabular-nums"
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
 
                 <label className="block space-y-1">
                   <span className="text-[12px] font-semibold text-[#0F172A]">Phone</span>
