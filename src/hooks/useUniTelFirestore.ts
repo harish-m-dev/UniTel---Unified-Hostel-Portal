@@ -521,9 +521,9 @@ export function useUniTelFirestore(
     };
   }, [uid, profile, isAdmin, isStaffUser]);
 
-  // 4. Lazily ensure today's 3 real meal tokens exist for this signed-in student
+  // 4. Lazily ensure today's 3 real meal tokens exist for signed-in students only
   useEffect(() => {
-    if (!uid || !profile) return;
+    if (!uid || !profile || profile.role !== 'student') return;
     const today = isoFromToday(0);
     const hasAllToday = (['Breakfast', 'Lunch', 'Dinner'] as MealType[]).every((m) =>
       messTokens.some((t) => t.meal === m && t.date === today),
@@ -627,7 +627,7 @@ export function useUniTelFirestore(
         phone: sanitize(draft.phone, 24),
         parentName: assignedRole === 'student' ? sanitize(draft.parentName ?? '', 80) : '',
         parentPhone: assignedRole === 'student' ? sanitize(draft.parentPhone, 24) : '',
-        messAutoPauseEnabled: true,
+        messAutoPauseEnabled: assignedRole === 'student',
       };
       const path = `users/${uid}`;
       try {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { deriveCollegeIdFromEmail } from '../../lib/dates';
 import type { ProfileDraft } from '../../hooks/useUniTelFirestore';
-import { BLOCK_OPTIONS, type BlockName, type Role } from '../../types/unitel';
+import type { Role } from '../../types/unitel';
 import { UniTelLogo } from './UniTelLogo';
 
 interface ProfileSetupViewProps {
@@ -26,9 +26,6 @@ export function ProfileSetupView({
   const [role, setRole] = useState<Role>(
     initialRole === 'student' ? 'supervisor' : initialRole,
   );
-  const [block, setBlock] = useState<BlockName>('A1');
-  const [floor, setFloor] = useState(0);
-  const [room, setRoom] = useState('Office');
   const [department, setDepartment] = useState('Hostel Administration');
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
@@ -47,9 +44,9 @@ export function ProfileSetupView({
         name: name.trim(),
         collegeId: collegeId.trim(),
         role,
-        block,
-        floor: Number(floor) || 0,
-        room: room.trim() || 'Office',
+        block: 'A1',
+        floor: 0,
+        room: 'Office',
         department: department.trim(),
         year: 0,
         phone: phone.trim(),
@@ -123,44 +120,6 @@ export function ProfileSetupView({
               <option value="tutor">Resident Tutor</option>
             </select>
           </label>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Block</span>
-              <select
-                value={block}
-                onChange={(e) => setBlock(e.target.value as BlockName)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
-              >
-                {BLOCK_OPTIONS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Floor</span>
-              <input
-                type="number"
-                min={0}
-                max={10}
-                value={floor}
-                onChange={(e) => setFloor(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Office</span>
-              <input
-                type="text"
-                maxLength={20}
-                value={room}
-                onChange={(e) => setRoom(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
-              />
-            </label>
-          </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block space-y-1">

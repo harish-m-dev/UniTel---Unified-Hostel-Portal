@@ -36,6 +36,7 @@ import {
   type TutorSection,
   type UserProfile,
 } from '../../types/unitel';
+import { DetailModal } from '../shared/DetailModal';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
 import { UniTelLogo } from '../shared/UniTelLogo';
@@ -117,6 +118,11 @@ export function ResidentTutorView({
   const [selectedTech, setSelectedTech] = useState('');
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [showEnrollModal, setShowEnrollModal] = useState(false);
+  const [detailKind, setDetailKind] = useState<'leave' | 'complaint' | 'student' | null>(
+    null,
+  );
+  const [confirmDeleteStudent, setConfirmDeleteStudent] = useState(false);
+  const [deletingStudent, setDeletingStudent] = useState(false);
 
   // Selected enrolled student bio editor state
   const [stuName, setStuName] = useState('');
@@ -368,8 +374,27 @@ export function ResidentTutorView({
         parentPhone: stuParentPhone.trim() || activeStudent.parentPhone,
       });
       onToast(`Updated bio for ${stuName.trim() || activeStudent.name}.`);
+      setDetailKind(null);
     } catch {
       onToast('Could not update student bio. Please try again.', 'error');
+    }
+  };
+
+  const handleConfirmDeleteStudent = async () => {
+    if (!activeStudent) return;
+    const targetId = activeStudent.id;
+    const label = activeStudent.name;
+    setDeletingStudent(true);
+    try {
+      await onDeleteEnrolledStudent(targetId);
+      setConfirmDeleteStudent(false);
+      setDetailKind(null);
+      setSelectedStudentId('');
+      onToast(`Deleted student ${label} from roster.`);
+    } catch {
+      onToast('Could not delete student. Please try again.', 'error');
+    } finally {
+      setDeletingStudent(false);
     }
   };
 
@@ -434,7 +459,11 @@ export function ResidentTutorView({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSection(item.id)}
+                  onClick={() => {
+                    setSection(item.id);
+                    setDetailKind(null);
+                    setConfirmDeleteStudent(false);
+                  }}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
@@ -522,7 +551,7 @@ export function ResidentTutorView({
           ))}
         </div>
 
-        <main className="grid flex-1 grid-cols-1 items-start gap-6 p-4 sm:p-7 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <main className="flex-1 p-4 sm:p-7">
           <div className="min-w-0 space-y-6">
             {section === 'leave' && (
               <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -589,9 +618,14 @@ export function ResidentTutorView({
                           return (
                             <tr
                               key={req.id}
-                              onClick={() => setSelectedLeaveId(req.id)}
+                              onClick={() => {
+                                setSelectedLeaveId(req.id);
+                                setDetailKind('leave');
+                              }}
                               className={`cursor-pointer transition-colors ${
-                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                                selected && detailKind === 'leave'
+                                  ? 'bg-[#EEF2FF]/75'
+                                  : 'hover:bg-slate-50/80'
                               }`}
                             >
                               <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
@@ -658,10 +692,12 @@ export function ResidentTutorView({
                               key={issue.id}
                               onClick={() => {
                                 setSelectedComplaintId(issue.id);
-                                if (section !== 'complaints') setSection('complaints');
+                                setDetailKind('complaint');
                               }}
                               className={`cursor-pointer transition-colors ${
-                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                                selected && detailKind === 'complaint'
+                                  ? 'bg-[#EEF2FF]/75'
+                                  : 'hover:bg-slate-50/80'
                               }`}
                             >
                               <td className="px-5 py-3.5 font-semibold text-[#0F172A]">
@@ -732,14 +768,15 @@ export function ResidentTutorView({
                         <th className="px-4 py-2.5">Dept &amp; Sec</th>
                         <th className="px-4 py-2.5">Block / Room</th>
                         <th className="px-4 py-2.5">Blood</th>
-                        <th className="px-5 py-2.5">Status</th>
+                        <th className="px-4 py-2.5">Status</th>
+                        <th className="px-5 py-2.5 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-[13px]">
                       {filteredStudents.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={6}
+                            colSpan={7}
                             className="px-5 py-10 text-center text-[13px] text-slate-500"
                           >
                             No students enrolled yet. Click <strong>Add student</strong> to enroll a resident.
@@ -747,12 +784,17 @@ export function ResidentTutorView({
                         </tr>
                       ) : (
                         filteredStudents.map((stu) => {
-                          const selected = activeStudent?.id === stu.id;
+                          const selected =
+                            detailKind === 'student' && activeStudent?.id === stu.id;
                           const signedIn = signedInEmails.has(stu.email.toLowerCase());
                           return (
                             <tr
                               key={stu.id}
-                              onClick={() => setSelectedStudentId(stu.id)}
+                              onClick={() => {
+                                setSelectedStudentId(stu.id);
+                                setConfirmDeleteStudent(false);
+                                setDetailKind('student');
+                              }}
                               className={`cursor-pointer transition-colors ${
                                 selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
                               }`}
@@ -771,11 +813,41 @@ export function ResidentTutorView({
                               <td className="px-4 py-3 font-semibold text-[#BE123C]">
                                 {stu.bloodGroup}
                               </td>
-                              <td className="px-5 py-3">
+                              <td className="px-4 py-3">
                                 <StatusPill
                                   status={signedIn ? 'Approved' : 'Upcoming'}
                                   label={signedIn ? 'Active' : 'Enrolled'}
                                 />
+                              </td>
+                              <td
+                                className="px-5 py-3 text-right whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedStudentId(stu.id);
+                                      setConfirmDeleteStudent(false);
+                                      setDetailKind('student');
+                                    }}
+                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[12px] font-semibold text-[#3730A3] hover:bg-indigo-50 cursor-pointer"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete ${stu.name}`}
+                                    onClick={() => {
+                                      setSelectedStudentId(stu.id);
+                                      setConfirmDeleteStudent(true);
+                                      setDetailKind('student');
+                                    }}
+                                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -846,472 +918,465 @@ export function ResidentTutorView({
                 )}
               </section>
             )}
-          </div>
-
-          <aside className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:sticky xl:top-6">
-            {section === 'students' && activeStudent ? (
-              <form onSubmit={handleSaveStudentBio} className="space-y-2.5">
-                <div className="border-b border-slate-100 pb-3">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
-                    {activeStudent.name}
-                  </h2>
-                  <p className="truncate text-[11.5px] text-slate-500">
-                    {activeStudent.email}
-                  </p>
+            {section === 'circulars' && activeOutages.length > 0 && (
+              <section className="rounded-[16px] border border-rose-200/80 bg-[#FFF1F2]/70 p-4">
+                <div className="mb-2.5 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-[#BE123C]" />
+                  <h3 className="text-[13.5px] font-bold text-[#9F1239]">
+                    Active outages ({activeOutages.length})
+                  </h3>
                 </div>
-
-                <label className="block space-y-1">
-                  <span className="text-[11.5px] font-semibold text-[#0F172A]">Name</span>
-                  <input
-                    type="text"
-                    value={stuName}
-                    onChange={(e) => setStuName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
-                  />
-                </label>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                      Register No.
-                    </span>
-                    <input
-                      type="text"
-                      value={stuRegNo}
-                      onChange={(e) => setStuRegNo(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                      Dept &amp; Sec
-                    </span>
-                    <input
-                      type="text"
-                      value={stuDeptSec}
-                      onChange={(e) => setStuDeptSec(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">Age</span>
-                    <input
-                      type="number"
-                      min={10}
-                      max={99}
-                      value={stuAge}
-                      onChange={(e) => setStuAge(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                      Blood group
-                    </span>
-                    <select
-                      value={stuBlood}
-                      onChange={(e) => setStuBlood(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeOutages.map((o) => (
+                    <div
+                      key={o.id}
+                      className="rounded-xl border border-rose-100 bg-white/90 px-3 py-2"
                     >
-                      {BLOOD_GROUP_OPTIONS.map((bg) => (
-                        <option key={bg} value={bg}>
-                          {bg}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                      Block No.
-                    </span>
-                    <select
-                      value={stuBlock}
-                      onChange={(e) => setStuBlock(e.target.value as BlockName)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
-                    >
-                      {BLOCK_OPTIONS.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                      Room No.
-                    </span>
-                    <input
-                      type="text"
-                      value={stuRoom}
-                      onChange={(e) => setStuRoom(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
-                    />
-                  </label>
-                </div>
-
-                <label className="block space-y-1">
-                  <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                    Address
-                  </span>
-                  <input
-                    type="text"
-                    value={stuAddress}
-                    onChange={(e) => setStuAddress(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-[11.5px] font-semibold text-[#0F172A]">
-                    Student phone
-                  </span>
-                  <input
-                    type="tel"
-                    value={stuPhone}
-                    onChange={(e) => setStuPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
-                  />
-                </label>
-
-                <div className="grid grid-cols-2 gap-2 rounded-xl bg-indigo-50/50 p-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-[11px] font-semibold text-[#0F172A]">
-                      Parent name
-                    </span>
-                    <input
-                      type="text"
-                      value={stuParentName}
-                      onChange={(e) => setStuParentName(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3]"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11px] font-semibold text-[#0F172A]">
-                      Parent phone
-                    </span>
-                    <input
-                      type="tel"
-                      value={stuParentPhone}
-                      onChange={(e) => setStuParentPhone(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3] tabular-nums"
-                    />
-                  </label>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-[#0F172A] py-2 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
-                >
-                  Save student bio
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const targetId = activeStudent.id;
-                    const label = activeStudent.name;
-                    try {
-                      await onDeleteEnrolledStudent(targetId);
-                      onToast(`Removed ${label} from roster.`);
-                    } catch {
-                      onToast('Could not remove student.', 'error');
-                    }
-                  }}
-                  className="w-full rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
-                >
-                  Remove from roster
-                </button>
-              </form>
-            ) : section === 'circulars' ? (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#BE123C]">
-                    <AlertTriangle className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h2 className="text-[16px] font-bold text-[#0F172A]">
-                      Active outages
-                    </h2>
-                    <p className="text-[12px] text-slate-500 tabular-nums">
-                      {activeOutages.length} currently broadcast
-                    </p>
-                  </div>
-                </div>
-
-                {activeOutages.length === 0 ? (
-                  <p className="rounded-xl bg-slate-50 p-3 text-[12.5px] text-slate-600">
-                    No active outage alerts right now. Publish an outage notice to pin an
-                    alert banner across student dashboards.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {activeOutages.map((o) => (
-                      <div
-                        key={o.id}
-                        className="rounded-xl border border-rose-100 bg-[#FFF1F2] p-3"
-                      >
-                        <p className="text-[13px] font-semibold text-[#0F172A]">
-                          {o.title}
-                        </p>
-                        <p className="mt-0.5 text-[12px] font-medium text-[#BE123C]">
-                          {o.outageWindow || o.subtitle}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setShowNoticeModal(true)}
-                  className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
-                >
-                  Issue circular or outage
-                </button>
-              </div>
-            ) : section === 'leave' && activeLeave ? (
-              <div>
-                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
-                  <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#0F172A] tabular-nums">
-                    Request {activeLeave.id}
-                  </h2>
-                  <StatusPill status={activeLeave.stage} />
-                </div>
-
-                <dl className="divide-y divide-slate-100 py-2 text-[13.5px]">
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Student ID</dt>
-                    <dd className="font-semibold text-[#0F172A] tabular-nums">
-                      {activeLeave.studentId}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Resident</dt>
-                    <dd className="text-right font-semibold text-[#0F172A]">
-                      {activeLeave.studentName} ({activeLeave.studentRoom})
-                    </dd>
-                  </div>
-                  {(activeParentName || activeParentPhone) && (
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <dt className="text-slate-500">Parent</dt>
-                      <dd className="text-right font-semibold text-[#0F172A]">
-                        {activeParentName && <span>{activeParentName}</span>}
-                        {activeParentPhone && (
-                          <span className="block text-[12px] font-medium text-slate-500 tabular-nums">
-                            {activeParentPhone}
-                          </span>
-                        )}
-                      </dd>
+                      <p className="text-[13px] font-semibold text-[#0F172A]">{o.title}</p>
+                      <p className="mt-0.5 text-[11.5px] font-medium text-[#BE123C]">
+                        {o.outageWindow || o.subtitle}
+                      </p>
                     </div>
-                  )}
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Parent consent</dt>
-                    <dd className="text-right text-[12.5px] font-semibold">
-                      {activeLeave.parentApproved ||
-                      activeLeave.stage === 'Tutor review' ||
-                      activeLeave.stage === 'Warden' ||
-                      activeLeave.stage === 'Approved' ? (
-                        <span className="text-[#065F46]">Confirmed</span>
-                      ) : activeLeave.parentNotifiedAt ? (
-                        <span className="text-[#9A3412]">Awaiting reply</span>
-                      ) : (
-                        <span className="text-slate-500">Pending</span>
-                      )}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Leave dates</dt>
-                    <dd className="font-semibold text-[#0F172A] tabular-nums">
-                      {formatDateRange(activeLeave.fromDate, activeLeave.returnDate)}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Destination</dt>
-                    <dd className="text-right font-semibold text-[#0F172A]">
-                      {activeLeave.destination}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Reason</dt>
-                    <dd className="text-right font-semibold text-[#0F172A]">
-                      {activeLeave.reason}
-                    </dd>
-                  </div>
-                </dl>
-
-                {activeParentPhone && (
-                  <div className="mb-3 rounded-[14px] border border-orange-200/80 bg-orange-50/55 p-3">
-                    <p className="text-[11.5px] font-semibold text-[#0F172A]">
-                      Notify parent via SMS / WhatsApp
-                    </p>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <a
-                        href={getWhatsAppUrl(activeParentPhone, activeParentMessage)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          void onMarkParentNotified(activeLeave.id);
-                          onToast('Opening WhatsApp message for parent.');
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-[#15803D]"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                        <span>WhatsApp</span>
-                      </a>
-                      <a
-                        href={getSmsUrl(activeParentPhone, activeParentMessage)}
-                        onClick={() => {
-                          void onMarkParentNotified(activeLeave.id);
-                          onToast('Opening SMS message for parent.');
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-slate-800"
-                      >
-                        <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-                        <span>SMS</span>
-                      </a>
-                    </div>
-                  </div>
-                )}
-
-                <label className="mt-1 block space-y-1.5">
-                  <span className="text-[12px] font-semibold text-slate-600">
-                    Tutor note (optional)
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={280}
-                    value={noteInput}
-                    onChange={(e) => setNoteInput(e.target.value)}
-                    placeholder="Add endorsement or remark..."
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
-                  />
-                </label>
-
-                {activeLeave.stage === 'Approved' ||
-                activeLeave.stage === 'Declined' ? (
-                  <div className="mt-4 border-t border-slate-100 pt-4">
-                    <button
-                      type="button"
-                      onClick={handleReopen}
-                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
-                    >
-                      Reopen for review
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
-                    <button
-                      type="button"
-                      onClick={handleDecline}
-                      className="rounded-xl border border-slate-200 bg-white py-2.5 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
-                    >
-                      Decline
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleApprove}
-                      className="rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
-                    >
-                      {approveButtonLabel}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : activeComplaint ? (
-              <div>
-                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
-                  <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#0F172A] tabular-nums">
-                    Issue {activeComplaint.id}
-                  </h2>
-                  <StatusPill status={activeComplaint.status} />
+                  ))}
                 </div>
-
-                <dl className="divide-y divide-slate-100 py-2 text-[13.5px]">
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Fault</dt>
-                    <dd className="font-semibold text-[#0F172A]">
-                      {activeComplaint.title}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Location</dt>
-                    <dd className="font-semibold text-[#0F172A]">
-                      {activeComplaint.location}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Reported by</dt>
-                    <dd className="font-semibold text-[#0F172A]">
-                      {activeComplaint.reportedByName}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 py-3">
-                    <dt className="text-slate-500">Technician</dt>
-                    <dd className="font-semibold text-[#0F172A]">
-                      {activeComplaint.technician ?? 'Unassigned'}
-                    </dd>
-                  </div>
-                </dl>
-
-                <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600">
-                  {activeComplaint.description}
-                </p>
-
-                {activeComplaint.status === 'Open' && (
-                  <div className="mt-4 space-y-2.5">
-                    <label className="block space-y-1">
-                      <span className="text-[12px] font-semibold text-slate-600">
-                        Assign technician
-                      </span>
-                      <select
-                        value={selectedTech}
-                        onChange={(e) => setSelectedTech(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
-                      >
-                        <option value="Unassigned">Unassigned</option>
-                        {technicians.map((t) => {
-                          const label = `${t.name} (${t.specialty})`;
-                          return (
-                            <option key={t.id} value={label}>
-                              {label}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleScheduleComplaint}
-                      className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
-                    >
-                      Mark Scheduled
-                    </button>
-                  </div>
-                )}
-
-                {activeComplaint.status === 'Scheduled' && (
-                  <button
-                    type="button"
-                    onClick={handleMarkAwaitingOtp}
-                    className="mt-4 w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
-                  >
-                    Mark Awaiting OTP
-                  </button>
-                )}
-              </div>
-            ) : (
-              <p className="text-[13px] text-slate-500">
-                Select a row to inspect details.
-              </p>
+              </section>
             )}
-          </aside>
+          </div>
         </main>
       </div>
+
+      {/* Student Bio & Delete Pop-up */}
+      <DetailModal
+        open={detailKind === 'student' && Boolean(activeStudent)}
+        onClose={() => {
+          setDetailKind(null);
+          setConfirmDeleteStudent(false);
+        }}
+        title={activeStudent?.name}
+        subtitle={activeStudent?.email}
+        maxWidthClass="max-w-[520px]"
+      >
+        {activeStudent && (
+          <form onSubmit={handleSaveStudentBio} className="space-y-3">
+            {confirmDeleteStudent && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+                <p className="text-[13px] font-semibold text-[#9F1239]">
+                  Delete student {activeStudent.name}?
+                </p>
+                <p className="mt-0.5 text-[12px] text-rose-800/85">
+                  This removes {activeStudent.name} ({activeStudent.registerNo}) from the enrolled student roster so they can no longer sign in.
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={deletingStudent}
+                    onClick={handleConfirmDeleteStudent}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#BE123C] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-rose-800 disabled:opacity-60 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {deletingStudent ? 'Deleting...' : 'Confirm delete'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingStudent}
+                    onClick={() => setConfirmDeleteStudent(false)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">Name</span>
+              <input
+                type="text"
+                value={stuName}
+                onChange={(e) => setStuName(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-[12px] font-semibold text-[#0F172A]">
+                  Register No.
+                </span>
+                <input
+                  type="text"
+                  value={stuRegNo}
+                  onChange={(e) => setStuRegNo(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[12px] font-semibold text-[#0F172A]">
+                  Dept &amp; Sec
+                </span>
+                <input
+                  type="text"
+                  value={stuDeptSec}
+                  onChange={(e) => setStuDeptSec(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <label className="block space-y-1">
+                <span className="text-[12px] font-semibold text-[#0F172A]">Age</span>
+                <input
+                  type="number"
+                  min={10}
+                  max={99}
+                  value={stuAge}
+                  onChange={(e) => setStuAge(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[12px] font-semibold text-[#0F172A]">Blood</span>
+                <select
+                  value={stuBlood}
+                  onChange={(e) => setStuBlood(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                >
+                  {BLOOD_GROUP_OPTIONS.map((bg) => (
+                    <option key={bg} value={bg}>
+                      {bg}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[12px] font-semibold text-[#0F172A]">Block</span>
+                <select
+                  value={stuBlock}
+                  onChange={(e) => setStuBlock(e.target.value as BlockName)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                >
+                  {BLOCK_OPTIONS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
+                <input
+                  type="text"
+                  value={stuRoom}
+                  onChange={(e) => setStuRoom(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">Address</span>
+              <input
+                type="text"
+                value={stuAddress}
+                onChange={(e) => setStuAddress(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">
+                Student phone
+              </span>
+              <input
+                type="tel"
+                value={stuPhone}
+                onChange={(e) => setStuPhone(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl bg-indigo-50/50 p-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Parent name
+                </span>
+                <input
+                  type="text"
+                  value={stuParentName}
+                  onChange={(e) => setStuParentName(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Parent SMS / WhatsApp
+                </span>
+                <input
+                  type="tel"
+                  value={stuParentPhone}
+                  onChange={(e) => setStuParentPhone(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                disabled={deletingStudent}
+                onClick={() => setConfirmDeleteStudent(true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2 text-[13px] font-semibold text-[#BE123C] hover:bg-rose-100/70 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete student
+              </button>
+              <button
+                type="submit"
+                disabled={deletingStudent}
+                className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+              >
+                Save student bio
+              </button>
+            </div>
+          </form>
+        )}
+      </DetailModal>
+
+      {/* Leave Request Review Pop-up */}
+      <DetailModal
+        open={detailKind === 'leave' && Boolean(activeLeave)}
+        onClose={() => setDetailKind(null)}
+        title={activeLeave ? `Request ${activeLeave.id}` : undefined}
+        headerRight={activeLeave ? <StatusPill status={activeLeave.stage} /> : undefined}
+      >
+        {activeLeave && (
+          <div>
+            <dl className="divide-y divide-slate-100 text-[13.5px]">
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Student ID</dt>
+                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                  {activeLeave.studentId}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Resident</dt>
+                <dd className="text-right font-semibold text-[#0F172A]">
+                  {activeLeave.studentName} ({activeLeave.studentRoom})
+                </dd>
+              </div>
+              {(activeParentName || activeParentPhone) && (
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="text-slate-500">Parent</dt>
+                  <dd className="text-right font-semibold text-[#0F172A]">
+                    {activeParentName && <span>{activeParentName}</span>}
+                    {activeParentPhone && (
+                      <span className="block text-[12px] font-medium text-slate-500 tabular-nums">
+                        {activeParentPhone}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Parent consent</dt>
+                <dd className="text-right text-[12.5px] font-semibold">
+                  {activeLeave.parentApproved ||
+                  activeLeave.stage === 'Tutor review' ||
+                  activeLeave.stage === 'Warden' ||
+                  activeLeave.stage === 'Approved' ? (
+                    <span className="text-[#065F46]">Confirmed</span>
+                  ) : activeLeave.parentNotifiedAt ? (
+                    <span className="text-[#9A3412]">Awaiting reply</span>
+                  ) : (
+                    <span className="text-slate-500">Pending</span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Leave dates</dt>
+                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                  {formatDateRange(activeLeave.fromDate, activeLeave.returnDate)}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Destination</dt>
+                <dd className="text-right font-semibold text-[#0F172A]">
+                  {activeLeave.destination}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Reason</dt>
+                <dd className="text-right font-semibold text-[#0F172A]">
+                  {activeLeave.reason}
+                </dd>
+              </div>
+            </dl>
+
+            {activeParentPhone && (
+              <div className="my-3 rounded-[14px] border border-orange-200/80 bg-orange-50/55 p-3">
+                <p className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Notify parent via SMS / WhatsApp
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <a
+                    href={getWhatsAppUrl(activeParentPhone, activeParentMessage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      void onMarkParentNotified(activeLeave.id);
+                      onToast('Opening WhatsApp message for parent.');
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-[#15803D]"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>WhatsApp</span>
+                  </a>
+                  <a
+                    href={getSmsUrl(activeParentPhone, activeParentMessage)}
+                    onClick={() => {
+                      void onMarkParentNotified(activeLeave.id);
+                      onToast('Opening SMS message for parent.');
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-slate-800"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                    <span>SMS</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <label className="mt-2 block space-y-1.5">
+              <span className="text-[12px] font-semibold text-slate-600">
+                Tutor note (optional)
+              </span>
+              <input
+                type="text"
+                maxLength={280}
+                value={noteInput}
+                onChange={(e) => setNoteInput(e.target.value)}
+                placeholder="Add endorsement or remark..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+              />
+            </label>
+
+            {activeLeave.stage === 'Approved' || activeLeave.stage === 'Declined' ? (
+              <div className="mt-4 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={handleReopen}
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+                >
+                  Reopen for review
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={handleDecline}
+                  className="rounded-xl border border-slate-200 bg-white py-2.5 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+                >
+                  Decline
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApprove}
+                  className="rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                >
+                  {approveButtonLabel}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </DetailModal>
+
+      {/* Complaint Issue Pop-up */}
+      <DetailModal
+        open={detailKind === 'complaint' && Boolean(activeComplaint)}
+        onClose={() => setDetailKind(null)}
+        title={activeComplaint ? `Issue ${activeComplaint.id}` : undefined}
+        headerRight={
+          activeComplaint ? <StatusPill status={activeComplaint.status} /> : undefined
+        }
+      >
+        {activeComplaint && (
+          <div>
+            <dl className="divide-y divide-slate-100 text-[13.5px]">
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Fault</dt>
+                <dd className="font-semibold text-[#0F172A]">{activeComplaint.title}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Location</dt>
+                <dd className="font-semibold text-[#0F172A]">
+                  {activeComplaint.location}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Reported by</dt>
+                <dd className="font-semibold text-[#0F172A]">
+                  {activeComplaint.reportedByName}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">Technician</dt>
+                <dd className="font-semibold text-[#0F172A]">
+                  {activeComplaint.technician ?? 'Unassigned'}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600">
+              {activeComplaint.description}
+            </p>
+
+            {activeComplaint.status === 'Open' && (
+              <div className="mt-4 space-y-2.5">
+                <label className="block space-y-1">
+                  <span className="text-[12px] font-semibold text-slate-600">
+                    Assign technician
+                  </span>
+                  <select
+                    value={selectedTech}
+                    onChange={(e) => setSelectedTech(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  >
+                    <option value="Unassigned">Unassigned</option>
+                    {technicians.map((t) => {
+                      const label = `${t.name} (${t.specialty})`;
+                      return (
+                        <option key={t.id} value={label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleScheduleComplaint}
+                  className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                >
+                  Mark Scheduled
+                </button>
+              </div>
+            )}
+
+            {activeComplaint.status === 'Scheduled' && (
+              <button
+                type="button"
+                onClick={handleMarkAwaitingOtp}
+                className="mt-4 w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+              >
+                Mark Awaiting OTP
+              </button>
+            )}
+          </div>
+        )}
+      </DetailModal>
 
       <PostCircularModal
         open={showNoticeModal}

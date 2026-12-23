@@ -340,7 +340,7 @@ function PortalShell({
         </>
       )}
 
-      {data.messTokens.length > 0 && (
+      {selectedRole === 'student' && data.messTokens.length > 0 && (
         <OfflineWalletModal
           open={walletOpen}
           student={profile}

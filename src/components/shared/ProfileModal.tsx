@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, Trash2, X } from 'lucide-react';
 import type { ProfileDraft } from '../../hooks/useUniTelFirestore';
-import { BLOCK_OPTIONS, type BlockName, type UserProfile } from '../../types/unitel';
+import type { UserProfile } from '../../types/unitel';
 
 interface ProfileModalProps {
   open: boolean;
@@ -26,9 +26,6 @@ export function ProfileModal({
 }: ProfileModalProps) {
   const [name, setName] = useState(profile.name);
   const [collegeId, setCollegeId] = useState(profile.collegeId);
-  const [block, setBlock] = useState<BlockName>(profile.block);
-  const [floor, setFloor] = useState(profile.floor);
-  const [room, setRoom] = useState(profile.room);
   const [department, setDepartment] = useState(profile.department);
   const [phone, setPhone] = useState(profile.phone);
   const [saving, setSaving] = useState(false);
@@ -42,9 +39,6 @@ export function ProfileModal({
     if (open) {
       setName(profile.name);
       setCollegeId(profile.collegeId);
-      setBlock(profile.block);
-      setFloor(profile.floor);
-      setRoom(profile.room);
       setDepartment(profile.department);
       setPhone(profile.phone);
       setConfirmClear(false);
@@ -141,8 +135,8 @@ export function ProfileModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !collegeId.trim() || !room.trim() || !department.trim()) {
-      setError('Name, Staff ID, Office/Room, and Department are required.');
+    if (!name.trim() || !collegeId.trim() || !department.trim()) {
+      setError('Name, Staff ID, and Department are required.');
       return;
     }
     setSaving(true);
@@ -151,9 +145,6 @@ export function ProfileModal({
       await onSave({
         name: name.trim(),
         collegeId: collegeId.trim(),
-        block,
-        floor: Number(floor) || 0,
-        room: room.trim(),
         department: department.trim(),
         phone: phone.trim(),
       });
@@ -233,45 +224,6 @@ export function ProfileModal({
               value={collegeId}
               onChange={(e) => setCollegeId(e.target.value)}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3]"
-            />
-          </label>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Block</span>
-            <select
-              value={block}
-              onChange={(e) => setBlock(e.target.value as BlockName)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-[12.5px] outline-none focus:border-[#3730A3]"
-            >
-              {BLOCK_OPTIONS.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Floor</span>
-            <input
-              type="number"
-              min={0}
-              max={10}
-              value={floor}
-              onChange={(e) => setFloor(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Office</span>
-            <input
-              type="text"
-              required
-              maxLength={20}
-              value={room}
-              onChange={(e) => setRoom(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-[12.5px] outline-none focus:border-[#3730A3]"
             />
           </label>
         </div>
