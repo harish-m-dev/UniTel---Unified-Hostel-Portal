@@ -24,12 +24,7 @@ import {
   type StaffInviteDraft,
 } from './hooks/useUniTelFirestore';
 import { isoFromToday } from './lib/dates';
-import {
-  ADMIN_EMAIL,
-  ALLOWED_EMAIL_DOMAIN,
-  auth,
-  isAllowedEmail,
-} from './lib/firebase';
+import { ALLOWED_EMAIL_DOMAIN, auth, isAllowedEmail } from './lib/firebase';
 import type {
   AuditLog,
   Circular,
@@ -55,12 +50,7 @@ const DEMO_ACTIVE_SESSION_KEY = 'unitel_demo_active';
 function readStoredRole(): Role {
   try {
     const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
-    if (
-      saved === 'student' ||
-      saved === 'tutor' ||
-      saved === 'supervisor' ||
-      saved === 'management'
-    ) {
+    if (saved === 'student' || saved === 'tutor' || saved === 'supervisor') {
       return saved;
     }
   } catch {
@@ -88,11 +78,10 @@ function canAccessPortal(
   isAdmin: boolean,
 ): boolean {
   if (isAdmin) return true;
-  if (actualRole === 'management') return true;
+  if (requested === 'management') return false;
   if (requested === 'student') return true;
   if (requested === 'tutor') return actualRole === 'tutor' || actualRole === 'supervisor';
-  if (requested === 'supervisor') return actualRole === 'supervisor';
-  return false;
+  return actualRole === 'supervisor';
 }
 
 interface PortalViewData {
@@ -223,7 +212,7 @@ function PortalShell({
   const [selectedCircular, setSelectedCircular] = useState<Circular | null>(null);
 
   const { profile } = data;
-  const canSwitchPortals = Boolean(data.isAdmin || profile.role === 'management');
+  const canSwitchPortals = Boolean(data.isAdmin);
   const showLiveMgmtBar =
     !isDemoMode && canSwitchPortals && selectedRole !== 'management';
   const today = isoFromToday(0);
@@ -409,7 +398,7 @@ function PortalShell({
         </>
       )}
 
-      {selectedRole === 'management' && (
+      {selectedRole === 'management' && canSwitchPortals && (
         <>
           <ManagementView
             profile={profile}
@@ -500,6 +489,7 @@ function UniTelWorkspace({
 }) {
   const db = useUniTelFirestore(user.uid, user.email);
   const { notice, showToast } = useToast();
+  const [adminPortal, setAdminPortal] = useState<Role>('management');
 
   const handleSignOut = async () => {
     await signOut(auth);
@@ -531,7 +521,7 @@ function UniTelWorkspace({
             has not been added to the hostel roster yet. Students must be enrolled by a{' '}
             <span className="font-semibold">Resident Tutor</span>, and staff must be added
             under <span className="font-semibold">Users &amp; Techs</span> by the Hostel
-            Supervisor or Admin.
+            Supervisor.
           </p>
           <button
             type="button"
@@ -558,23 +548,26 @@ function UniTelWorkspace({
         email={user.email ?? ''}
         displayName={user.displayName}
         isAdmin={db.isAdmin}
-        initialRole={selectedRole}
+        initialRole={db.isAdmin ? 'management' : selectedRole}
         onSave={db.createProfile}
         onSignOut={handleSignOut}
       />
     );
   }
 
-  if (!canAccessPortal(selectedRole, db.profile.role, db.isAdmin)) {
-    const fallbackRole: Role = db.isAdmin ? 'management' : db.profile.role;
+  const effectiveRole: Role = db.isAdmin ? adminPortal : selectedRole;
+
+  if (!canAccessPortal(effectiveRole, db.profile.role, db.isAdmin)) {
+    const fallbackRole: Role =
+      db.profile.role === 'supervisor' || db.profile.role === 'tutor'
+        ? db.profile.role
+        : 'student';
     const fallbackLabel =
-      fallbackRole === 'management'
-        ? 'Open Management portal'
-        : fallbackRole === 'supervisor'
-          ? 'Open Hostel Supervisor portal'
-          : fallbackRole === 'tutor'
-            ? 'Open Resident Tutor portal'
-            : 'Open Student portal';
+      fallbackRole === 'supervisor'
+        ? 'Open Hostel Supervisor portal'
+        : fallbackRole === 'tutor'
+          ? 'Open Resident Tutor portal'
+          : 'Open Student portal';
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
         <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 bg-white p-7 text-center shadow-xs">
@@ -582,15 +575,13 @@ function UniTelWorkspace({
             <ShieldAlert className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-[20px] font-bold text-[#0F172A]">
-            {selectedRole === 'management'
-              ? 'Management access required'
-              : 'Staff access required'}
+            Staff access required
           </h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
             Your account (<span className="font-semibold">{db.profile.email}</span>) is
             currently registered as{' '}
             <span className="font-semibold capitalize">{db.profile.role}</span>. Ask
-            Management ({ADMIN_EMAIL}) to assign staff access.
+            your Hostel Supervisor to assign staff access.
           </p>
           <button
             type="button"
@@ -613,9 +604,9 @@ function UniTelWorkspace({
 
   return (
     <PortalShell
-      selectedRole={selectedRole}
+      selectedRole={effectiveRole}
       data={{ ...db, profile: db.profile }}
-      onChangePortal={onChangePortal}
+      onChangePortal={db.isAdmin ? setAdminPortal : onChangePortal}
       onSignOut={handleSignOut}
       notice={notice}
       showToast={showToast}
@@ -627,7 +618,6 @@ const DEMO_PORTAL_TABS: { id: Role; label: string; shortLabel: string }[] = [
   { id: 'student', label: 'Student', shortLabel: 'Student' },
   { id: 'tutor', label: 'Resident Tutor', shortLabel: 'Tutor' },
   { id: 'supervisor', label: 'Hostel Supervisor', shortLabel: 'Supervisor' },
-  { id: 'management', label: 'Management', shortLabel: 'Mgmt' },
 ];
 
 function DemoWorkspace({

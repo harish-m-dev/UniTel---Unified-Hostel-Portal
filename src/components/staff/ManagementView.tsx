@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowUpRight,
   BarChart3,
   ChevronDown,
   Download,
@@ -26,7 +27,7 @@ import {
   formatShortDate,
   isoFromToday,
 } from '../../lib/dates';
-import { ALLOWED_EMAIL_DOMAIN, isAllowedEmail } from '../../lib/firebase';
+import { ALLOWED_EMAIL_DOMAIN, isAdminEmail, isAllowedEmail } from '../../lib/firebase';
 import {
   BLOCK_OPTIONS,
   BLOOD_GROUP_OPTIONS,
@@ -118,6 +119,29 @@ type ModalTarget =
   | { kind: 'leave'; id: string }
   | { kind: 'issue'; id: string };
 
+const SECTION_META: Record<ManagementSection, { breadcrumb: string; subtitle: string }> = {
+  overview: {
+    breadcrumb: 'Reports & Overview',
+    subtitle: 'Live occupancy, leave roll-call, maintenance load, and CSV exports',
+  },
+  activity: {
+    breadcrumb: 'Activity Log',
+    subtitle: 'Chronological audit trail across students, tutors, and supervisors',
+  },
+  people: {
+    breadcrumb: 'People & Access',
+    subtitle: 'Enroll students, authorize Resident Tutors & Supervisors, and manage technicians',
+  },
+  operations: {
+    breadcrumb: 'Operations',
+    subtitle: 'Review leave requests, dispatch repairs, and update weekly mess menus',
+  },
+  circulars: {
+    breadcrumb: 'Circulars & Alerts',
+    subtitle: 'Broadcast announcements and block outage alerts across campus',
+  },
+};
+
 function roleDisplay(role: Role): string {
   switch (role) {
     case 'management':
@@ -128,6 +152,19 @@ function roleDisplay(role: Role): string {
       return 'Resident Tutor';
     default:
       return 'Student';
+  }
+}
+
+function roleTextTone(role: Role): string {
+  switch (role) {
+    case 'management':
+      return 'text-[#3730A3]';
+    case 'supervisor':
+      return 'text-[#0F766E]';
+    case 'tutor':
+      return 'text-[#B45309]';
+    default:
+      return 'text-slate-600';
   }
 }
 
@@ -164,9 +201,9 @@ export function ManagementView({
   onToast,
 }: ManagementViewProps) {
   const [section, setSection] = useState<ManagementSection>('overview');
-  const [peopleFilter, setPeopleFilter] = useState<
-    'all' | 'students' | 'staff' | 'techs'
-  >('all');
+  const [peopleFilter, setPeopleFilter] = useState<'students' | 'staff' | 'techs'>(
+    'students',
+  );
   const [opsTab, setOpsTab] = useState<'leaves' | 'repairs' | 'mess'>('leaves');
 
   // Modals
@@ -181,11 +218,13 @@ export function ManagementView({
   const [studentSearch, setStudentSearch] = useState('');
   const [logRoleFilter, setLogRoleFilter] = useState<'All' | Role>('All');
   const [logCategoryFilter, setLogCategoryFilter] = useState<'All' | AuditCategory>('All');
+  const [logDateFilter, setLogDateFilter] = useState<'all' | 'today' | 'week'>('all');
   const [logSearch, setLogSearch] = useState('');
   const [leaveFilter, setLeaveFilter] = useState<string>('All');
   const [leaveSearch, setLeaveSearch] = useState('');
   const [repairBlockFilter, setRepairBlockFilter] = useState<'All' | BlockName>('All');
   const [repairStatusFilter, setRepairStatusFilter] = useState<'All' | RepairStatus>('All');
+  const [repairSearch, setRepairSearch] = useState('');
 
   // Staff authorization form
   const [staffEmail, setStaffEmail] = useState('');
@@ -261,7 +300,12 @@ export function ManagementView({
       setIssueTech(activeIssue.technician ?? 'Unassigned');
       setIssueWindow(activeIssue.visitWindow ?? '');
     }
-  }, [activeIssue?.id, activeIssue?.status, activeIssue?.technician, activeIssue?.visitWindow]);
+  }, [
+    activeIssue?.id,
+    activeIssue?.status,
+    activeIssue?.technician,
+    activeIssue?.visitWindow,
+  ]);
 
   // Mess menu editor
   const [editDay, setEditDay] = useState<DayMessMenu['day']>('Mon');
@@ -287,20 +331,39 @@ export function ManagementView({
   ]);
 
   const today = isoFromToday(0);
+  const weekCutoff = isoFromToday(-7);
 
-  // Analytics & Report derivations
+  // Roster & Analytics derivations (strictly excluding Management account from student counts)
+  const cleanEnrolledStudents = useMemo(
+    () => enrolledStudents.filter((s) => !isAdminEmail(s.email)),
+    [enrolledStudents],
+  );
+
   const signedInEmails = useMemo(
     () => new Set(users.map((u) => u.email.trim().toLowerCase())),
     [users],
   );
 
+  const activeStudentsCount = useMemo(
+    () =>
+      cleanEnrolledStudents.filter((s) => signedInEmails.has(s.email.toLowerCase()))
+        .length,
+    [cleanEnrolledStudents, signedInEmails],
+  );
+
   const awayTodayLeaves = useMemo(
     () =>
       leaveRequests.filter(
-        (l) =>
-          l.stage === 'Approved' && l.fromDate <= today && l.returnDate >= today,
+        (l) => l.stage === 'Approved' && l.fromDate <= today && l.returnDate >= today,
       ),
     [leaveRequests, today],
+  );
+
+  const pendingLeaveCount = useMemo(
+    () =>
+      leaveRequests.filter((l) => l.stage !== 'Approved' && l.stage !== 'Declined')
+        .length,
+    [leaveRequests],
   );
 
   const staffAccounts = useMemo(
@@ -318,14 +381,14 @@ export function ManagementView({
 
   const blockStats = useMemo(() => {
     return BLOCK_OPTIONS.map((block) => {
-      const enrolled = enrolledStudents.filter((s) => s.block === block).length;
-      const signedIn = users.filter(
-        (u) => u.role === 'student' && u.block === block,
+      const enrolled = cleanEnrolledStudents.filter((s) => s.block === block).length;
+      const signedIn = cleanEnrolledStudents.filter(
+        (s) => s.block === block && signedInEmails.has(s.email.toLowerCase()),
       ).length;
       const openTickets = openRepairs.filter((r) => r.block === block).length;
       return { block, enrolled, signedIn, openTickets };
     });
-  }, [enrolledStudents, users, openRepairs]);
+  }, [cleanEnrolledStudents, signedInEmails, openRepairs]);
 
   const maxBlockEnrolled = Math.max(1, ...blockStats.map((b) => b.enrolled));
 
@@ -342,6 +405,7 @@ export function ManagementView({
       count: leaveRequests.filter((l) => l.stage === stage).length,
     }));
   }, [leaveRequests]);
+  const maxLeaveStageCount = Math.max(1, ...leavePipelineStats.map((l) => l.count));
 
   const repairCategoryStats = useMemo(() => {
     const cats = ['Plumbing', 'Electrical', 'Carpentry', 'Other'] as const;
@@ -353,6 +417,7 @@ export function ManagementView({
       return { category: cat, total, open };
     });
   }, [repairs]);
+  const maxRepairCategoryCount = Math.max(1, ...repairCategoryStats.map((r) => r.total));
 
   const techOptions = useMemo(() => {
     const base = ['Unassigned'];
@@ -364,7 +429,7 @@ export function ManagementView({
 
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
-    return enrolledStudents.filter((s) => {
+    return cleanEnrolledStudents.filter((s) => {
       if (studentBlockFilter !== 'All' && s.block !== studentBlockFilter) return false;
       if (!q) return true;
       return (
@@ -375,13 +440,15 @@ export function ManagementView({
         s.room.toLowerCase().includes(q)
       );
     });
-  }, [enrolledStudents, studentBlockFilter, studentSearch]);
+  }, [cleanEnrolledStudents, studentBlockFilter, studentSearch]);
 
   const filteredLogs = useMemo(() => {
     const q = logSearch.trim().toLowerCase();
     return auditLogs.filter((log) => {
       if (logRoleFilter !== 'All' && log.actorRole !== logRoleFilter) return false;
       if (logCategoryFilter !== 'All' && log.category !== logCategoryFilter) return false;
+      if (logDateFilter === 'today' && log.date !== today) return false;
+      if (logDateFilter === 'week' && log.date < weekCutoff) return false;
       if (!q) return true;
       return (
         log.actorName.toLowerCase().includes(q) ||
@@ -391,7 +458,15 @@ export function ManagementView({
         (log.targetLabel ?? '').toLowerCase().includes(q)
       );
     });
-  }, [auditLogs, logRoleFilter, logCategoryFilter, logSearch]);
+  }, [
+    auditLogs,
+    logRoleFilter,
+    logCategoryFilter,
+    logDateFilter,
+    logSearch,
+    today,
+    weekCutoff,
+  ]);
 
   const filteredLeaves = useMemo(() => {
     const q = leaveSearch.trim().toLowerCase();
@@ -412,12 +487,20 @@ export function ManagementView({
   }, [leaveRequests, leaveFilter, leaveSearch]);
 
   const filteredRepairs = useMemo(() => {
+    const q = repairSearch.trim().toLowerCase();
     return repairs.filter((r) => {
       if (repairBlockFilter !== 'All' && r.block !== repairBlockFilter) return false;
       if (repairStatusFilter !== 'All' && r.status !== repairStatusFilter) return false;
-      return true;
+      if (!q) return true;
+      return (
+        r.id.toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        r.location.toLowerCase().includes(q) ||
+        r.reportedByName.toLowerCase().includes(q) ||
+        (r.technician ?? '').toLowerCase().includes(q)
+      );
     });
-  }, [repairs, repairBlockFilter, repairStatusFilter]);
+  }, [repairs, repairBlockFilter, repairStatusFilter, repairSearch]);
 
   // CSV Exports
   const exportStudentsCsv = () => {
@@ -440,7 +523,7 @@ export function ManagementView({
         'Enrolled By',
         'Enrolled On',
       ],
-      enrolledStudents.map((s) => [
+      cleanEnrolledStudents.map((s) => [
         s.registerNo,
         s.name,
         s.email,
@@ -458,7 +541,7 @@ export function ManagementView({
         s.enrolledOn,
       ]),
     );
-    onToast(`Exported ${enrolledStudents.length} student records.`);
+    onToast(`Exported ${cleanEnrolledStudents.length} student records.`);
   };
 
   const exportLeavesCsv = () => {
@@ -555,6 +638,10 @@ export function ManagementView({
     e.preventDefault();
     if (!isAllowedEmail(staffEmail)) {
       onToast(`Enter a valid ${ALLOWED_EMAIL_DOMAIN} email address.`, 'error');
+      return;
+    }
+    if (isAdminEmail(staffEmail)) {
+      onToast('Your Management account already holds full access.', 'error');
       return;
     }
     if (!staffName.trim() || !staffId.trim()) {
@@ -723,12 +810,38 @@ export function ManagementView({
     }
   };
 
+  const activeSectionMeta = SECTION_META[section];
+  const hasLogFilters =
+    logRoleFilter !== 'All' ||
+    logCategoryFilter !== 'All' ||
+    logDateFilter !== 'all' ||
+    Boolean(logSearch.trim());
+  const hasStudentFilters =
+    studentBlockFilter !== 'All' || Boolean(studentSearch.trim());
+  const hasRepairFilters =
+    repairBlockFilter !== 'All' ||
+    repairStatusFilter !== 'All' ||
+    Boolean(repairSearch.trim());
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
         <UniTelLogo size="sm" showText />
         <div className="flex items-center gap-1.5">
+          {onSwitchPortal && (
+            <select
+              aria-label="Switch portal view"
+              value="management"
+              onChange={(e) => onSwitchPortal(e.target.value as Role)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11.5px] font-semibold text-[#3730A3] outline-none"
+            >
+              <option value="management">Management</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="tutor">Tutor</option>
+              <option value="student">Student</option>
+            </select>
+          )}
           <button
             type="button"
             onClick={onOpenProfile}
@@ -750,13 +863,13 @@ export function ManagementView({
 
       {/* Sidebar */}
       <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[68px] items-center border-b border-slate-100 px-5 lg:flex">
+        <div className="hidden h-[64px] items-center border-b border-slate-100 px-5 lg:flex">
           <UniTelLogo size="md" showText />
         </div>
 
         <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.06em] text-slate-400 lg:block">
-            Management console
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold text-slate-400 lg:block">
+            Console
           </p>
           <nav
             aria-label="Management console navigation"
@@ -778,13 +891,13 @@ export function ManagementView({
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
                   }`}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+                  <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -792,25 +905,26 @@ export function ManagementView({
           </nav>
 
           {onSwitchPortal && (
-            <div className="mt-5 hidden border-t border-slate-100 pt-4 lg:block">
-              <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-slate-400">
-                Switch portal view
+            <div className="mt-6 hidden border-t border-slate-100 pt-4 lg:block">
+              <p className="mb-2 px-2.5 text-[11px] font-semibold text-slate-400">
+                Portal views
               </p>
-              <div className="grid grid-cols-1 gap-1">
+              <div className="grid grid-cols-1 gap-0.5">
                 {(
                   [
-                    { id: 'supervisor', label: 'Hostel Supervisor view' },
-                    { id: 'tutor', label: 'Resident Tutor view' },
-                    { id: 'student', label: 'Student view' },
+                    { id: 'supervisor', label: 'Hostel Supervisor' },
+                    { id: 'tutor', label: 'Resident Tutor' },
+                    { id: 'student', label: 'Student' },
                   ] as const
                 ).map((p) => (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => onSwitchPortal(p.id)}
-                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+                    className="group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
                   >
                     <span>{p.label}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100" />
                   </button>
                 ))}
               </div>
@@ -846,16 +960,18 @@ export function ManagementView({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
-          <div>
-            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] sm:text-[26px]">
-              Hostel management
+        {/* Top Bar Contract: Breadcrumb trail left, 2 primary actions right */}
+        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+          <div className="min-w-0">
+            <h1 className="truncate text-[19px] font-bold tracking-[-0.02em] text-[#0F172A] sm:text-[21px]">
+              <span className="font-medium text-slate-400">Management / </span>
+              {activeSectionMeta.breadcrumb}
             </h1>
-            <p className="text-[12px] font-medium text-slate-500">
-              {profile.name} · {profile.email}
+            <p className="mt-0.5 truncate text-[12px] text-slate-500">
+              {activeSectionMeta.subtitle}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setEnrollOpen(true)}
@@ -875,108 +991,169 @@ export function ManagementView({
           </div>
         </div>
 
-        {/* Summary KPI strip */}
-        <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:grid-cols-4 sm:px-7">
-          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
-            <p className="text-[12px] font-medium text-slate-500">Enrolled students</p>
-            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
-              {enrolledStudents.length}
-            </p>
-            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
-              {users.filter((u) => u.role === 'student').length} signed in
-            </p>
-          </div>
-
-          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
-            <p className="text-[12px] font-medium text-slate-500">Tutors &amp; Supervisors</p>
-            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
-              {staffAccounts.length}
-            </p>
-            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
-              {staffInvites.length} authorized · {technicians.length} techs
-            </p>
-          </div>
-
-          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
-            <p className="text-[12px] font-medium text-slate-500">Away on leave today</p>
-            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
-              {awayTodayLeaves.length}
-            </p>
-            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
-              {leaveRequests.filter((l) => l.stage !== 'Approved' && l.stage !== 'Declined').length}{' '}
-              pending leaves
-            </p>
-          </div>
-
-          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
-            <p className="text-[12px] font-medium text-slate-500">Open repairs</p>
-            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
-              {openRepairs.length}
-            </p>
-            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
-              {repairResolutionRate}% resolved ({resolvedRepairsCount}/{repairs.length})
-            </p>
-          </div>
-        </div>
-
         <main className="flex-1 p-4 sm:p-7">
           {section === 'overview' && (
             <div className="space-y-6">
-              {/* CSV Report Exports */}
-              <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-[17px] font-bold text-[#0F172A]">
-                      Exportable hostel reports
-                    </h2>
-                    <p className="mt-0.5 text-[12.5px] text-slate-500">
-                      Download live spreadsheets for student roll calls, outpasses, repairs,
-                      and staff activity.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={exportStudentsCsv}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Students CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={exportLeavesCsv}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Leaves CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={exportRepairsCsv}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Repairs CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={exportAuditLogsCsv}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Activity CSV</span>
-                    </button>
-                  </div>
+              {/* 4-Card KPI Strip */}
+              <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection('people');
+                    setPeopleFilter('students');
+                  }}
+                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                >
+                  <p className="text-[12px] font-medium text-slate-500">
+                    Enrolled students
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                    {cleanEnrolledStudents.length}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                    {activeStudentsCount} signed in ·{' '}
+                    {cleanEnrolledStudents.length > 0
+                      ? Math.round(
+                          (activeStudentsCount / cleanEnrolledStudents.length) * 100,
+                        )
+                      : 0}
+                    % active
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection('people');
+                    setPeopleFilter('staff');
+                  }}
+                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                >
+                  <p className="text-[12px] font-medium text-slate-500">
+                    Tutors &amp; Supervisors
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                    {staffAccounts.length}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                    {staffInvites.length} authorized · {technicians.length} technicians
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection('operations');
+                    setOpsTab('leaves');
+                  }}
+                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                >
+                  <p className="text-[12px] font-medium text-slate-500">
+                    Away on leave today
+                  </p>
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                    {awayTodayLeaves.length}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                    {pendingLeaveCount} awaiting review
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection('operations');
+                    setOpsTab('repairs');
+                  }}
+                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                >
+                  <p className="text-[12px] font-medium text-slate-500">Open repairs</p>
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                    {openRepairs.length}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                    {repairResolutionRate}% resolved ({resolvedRepairsCount}/{repairs.length})
+                  </p>
+                </button>
+              </div>
+
+              {/* Quick Actions & CSV Report Exports */}
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-slate-200/90 bg-white px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-[12px] font-semibold text-slate-500">
+                    Quick actions:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEnrollOpen(true)}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-[#EEF2FF]/65 px-3 py-1.5 text-[12px] font-semibold text-[#3730A3] hover:bg-[#EEF2FF] cursor-pointer"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    <span>Enroll student</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSection('people');
+                      setPeopleFilter('staff');
+                    }}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Add Tutor / Supervisor</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-[12px] font-semibold text-slate-500">
+                    Export CSV:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={exportStudentsCsv}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Students</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportLeavesCsv}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Leaves</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportRepairsCsv}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Repairs</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportAuditLogsCsv}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Activity</span>
+                  </button>
                 </div>
               </section>
 
               {/* 2-Column Block Occupancy + Pipeline Reports */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
                 <section className="flex flex-col rounded-[16px] border border-slate-200/90 bg-white p-5">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
-                    Block occupancy &amp; maintenance load
-                  </h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-[16px] font-bold text-[#0F172A]">
+                      Block occupancy &amp; maintenance load
+                    </h2>
+                    <span className="text-[12px] font-medium text-slate-400 tabular-nums">
+                      4 blocks
+                    </span>
+                  </div>
                   <p className="mt-0.5 text-[12.5px] text-slate-500">
                     Enrolled hostelers, active signed-in accounts, and open tickets per block.
                   </p>
@@ -985,19 +1162,34 @@ export function ManagementView({
                       const widthPct = Math.round((b.enrolled / maxBlockEnrolled) * 100);
                       return (
                         <div key={b.block} className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[13px]">
+                          <div className="flex items-center justify-between gap-2 text-[13px]">
                             <span className="font-semibold text-[#0F172A]">
                               Block {b.block}
                             </span>
-                            <span className="text-slate-600 tabular-nums">
-                              {b.enrolled} enrolled · {b.signedIn} active ·{' '}
-                              {b.openTickets} open repairs
-                            </span>
+                            <div className="flex items-center gap-2 text-[12px] text-slate-600 tabular-nums">
+                              <span>
+                                {b.enrolled} enrolled · {b.signedIn} active
+                              </span>
+                              <span aria-hidden="true" className="text-slate-300">
+                                /
+                              </span>
+                              <span
+                                className={
+                                  b.openTickets > 0
+                                    ? 'font-semibold text-[#D97706]'
+                                    : 'text-slate-400'
+                                }
+                              >
+                                {b.openTickets} open
+                              </span>
+                            </div>
                           </div>
-                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                             <div
                               className="h-full rounded-full bg-[#3730A3] transition-all"
-                              style={{ width: `${b.enrolled > 0 ? Math.max(8, widthPct) : 0}%` }}
+                              style={{
+                                width: `${b.enrolled > 0 ? Math.max(8, widthPct) : 0}%`,
+                              }}
                             />
                           </div>
                         </div>
@@ -1007,11 +1199,11 @@ export function ManagementView({
                 </section>
 
                 <section className="flex flex-col rounded-[16px] border border-slate-200/90 bg-white p-5">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  <h2 className="text-[16px] font-bold text-[#0F172A]">
                     Leave pipeline &amp; repair breakdown
                   </h2>
                   <p className="mt-0.5 text-[12.5px] text-slate-500">
-                    Current distribution across leave approval stages and maintenance categories.
+                    Current distribution across leave approval stages and repair categories.
                   </p>
                   <div className="mt-4 grid flex-1 grid-cols-1 gap-6 sm:grid-cols-2">
                     <div>
@@ -1020,14 +1212,21 @@ export function ManagementView({
                       </p>
                       <dl className="divide-y divide-slate-100 text-[13px]">
                         {leavePipelineStats.map((row) => (
-                          <div
-                            key={row.stage}
-                            className="flex items-center justify-between py-2"
-                          >
-                            <dt className="text-slate-600">{row.stage}</dt>
-                            <dd className="font-semibold text-[#0F172A] tabular-nums">
-                              {row.count}
-                            </dd>
+                          <div key={row.stage} className="py-2">
+                            <div className="flex items-center justify-between">
+                              <dt className="text-slate-600">{row.stage}</dt>
+                              <dd className="font-semibold text-[#0F172A] tabular-nums">
+                                {row.count}
+                              </dd>
+                            </div>
+                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className="h-full rounded-full bg-[#3730A3]/75"
+                                style={{
+                                  width: `${row.count > 0 ? Math.max(6, Math.round((row.count / maxLeaveStageCount) * 100)) : 0}%`,
+                                }}
+                              />
+                            </div>
                           </div>
                         ))}
                       </dl>
@@ -1038,14 +1237,21 @@ export function ManagementView({
                       </p>
                       <dl className="divide-y divide-slate-100 text-[13px]">
                         {repairCategoryStats.map((row) => (
-                          <div
-                            key={row.category}
-                            className="flex items-center justify-between py-2"
-                          >
-                            <dt className="text-slate-600">{row.category}</dt>
-                            <dd className="font-semibold text-[#0F172A] tabular-nums">
-                              {row.open} open / {row.total}
-                            </dd>
+                          <div key={row.category} className="py-2">
+                            <div className="flex items-center justify-between">
+                              <dt className="text-slate-600">{row.category}</dt>
+                              <dd className="font-semibold text-[#0F172A] tabular-nums">
+                                {row.open} open / {row.total}
+                              </dd>
+                            </div>
+                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className="h-full rounded-full bg-slate-700"
+                                style={{
+                                  width: `${row.total > 0 ? Math.max(6, Math.round((row.total / maxRepairCategoryCount) * 100)) : 0}%`,
+                                }}
+                              />
+                            </div>
                           </div>
                         ))}
                       </dl>
@@ -1059,10 +1265,10 @@ export function ManagementView({
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
                   <div className="flex items-center justify-between px-5 py-4">
                     <div>
-                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      <h2 className="text-[16px] font-bold text-[#0F172A]">
                         Students away on leave today
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      <p className="mt-0.5 text-[12px] text-slate-500">
                         Approved outpasses active for {formatShortDate(today)}.
                       </p>
                     </div>
@@ -1084,9 +1290,11 @@ export function ManagementView({
                   ) : (
                     <div className="divide-y divide-slate-100 border-t border-slate-100">
                       {awayTodayLeaves.map((l) => (
-                        <div
+                        <button
                           key={l.id}
-                          className="flex items-center justify-between gap-3 px-5 py-3 text-[13px]"
+                          type="button"
+                          onClick={() => setModalTarget({ kind: 'leave', id: l.id })}
+                          className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-[13px] transition-colors hover:bg-slate-50/80 cursor-pointer"
                         >
                           <div className="min-w-0">
                             <p className="font-semibold text-[#0F172A]">
@@ -1105,7 +1313,7 @@ export function ManagementView({
                               {l.parentPhone}
                             </span>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -1114,10 +1322,10 @@ export function ManagementView({
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
                   <div className="flex items-center justify-between px-5 py-4">
                     <div>
-                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      <h2 className="text-[16px] font-bold text-[#0F172A]">
                         Recent staff &amp; student actions
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      <p className="mt-0.5 text-[12px] text-slate-500">
                         Live audit trail across all portals.
                       </p>
                     </div>
@@ -1138,17 +1346,24 @@ export function ManagementView({
                       {auditLogs.slice(0, 6).map((log) => (
                         <div key={log.id} className="px-5 py-3 text-[13px]">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="font-semibold text-[#0F172A]">
+                            <p className="min-w-0 truncate font-semibold text-[#0F172A]">
                               {log.actorName}{' '}
+                              <span
+                                className={`font-medium ${roleTextTone(log.actorRole)}`}
+                              >
+                                · {roleDisplay(log.actorRole)}
+                              </span>{' '}
                               <span className="font-normal text-slate-500">
-                                · {roleDisplay(log.actorRole)} · {log.action}
+                                · {log.action}
                               </span>
                             </p>
                             <span className="shrink-0 text-[11.5px] text-slate-400 tabular-nums">
                               {log.timestampLabel}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[12px] text-slate-600">{log.summary}</p>
+                          <p className="mt-0.5 truncate text-[12px] text-slate-600">
+                            {log.summary}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -1165,12 +1380,26 @@ export function ManagementView({
                   <h2 className="text-[17px] font-bold text-[#0F172A]">
                     Activity &amp; audit trail
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
-                    Real-time log of student, Resident Tutor, Hostel Supervisor, and
-                    Management actions.
+                  <p className="mt-0.5 text-[12px] text-slate-500 tabular-nums">
+                    Showing {filteredLogs.length} of {auditLogs.length} recorded actions
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <select
+                      aria-label="Filter logs by timeframe"
+                      value={logDateFilter}
+                      onChange={(e) =>
+                        setLogDateFilter(e.target.value as 'all' | 'today' | 'week')
+                      }
+                      className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                    >
+                      <option value="all">Time: All</option>
+                      <option value="today">Today</option>
+                      <option value="week">Last 7 days</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  </div>
                   <div className="relative">
                     <select
                       aria-label="Filter logs by role"
@@ -1204,7 +1433,7 @@ export function ManagementView({
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   </div>
-                  <label className="relative block w-full sm:w-48">
+                  <label className="relative block w-full sm:w-44">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
@@ -1214,10 +1443,24 @@ export function ManagementView({
                       className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
                     />
                   </label>
+                  {hasLogFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogRoleFilter('All');
+                        setLogCategoryFilter('All');
+                        setLogDateFilter('all');
+                        setLogSearch('');
+                      }}
+                      className="rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-[#3730A3] hover:bg-[#EEF2FF] cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={exportAuditLogsCsv}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>CSV</span>
@@ -1240,30 +1483,47 @@ export function ManagementView({
                       <tr>
                         <td
                           colSpan={4}
-                          className="px-5 py-8 text-center text-[13px] text-slate-500"
+                          className="px-5 py-10 text-center text-[13px] text-slate-500"
                         >
-                          No matching activity records yet.
+                          <p>No matching activity records found.</p>
+                          {hasLogFilters && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLogRoleFilter('All');
+                                setLogCategoryFilter('All');
+                                setLogDateFilter('all');
+                                setLogSearch('');
+                              }}
+                              className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                            >
+                              Clear filters
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ) : (
                       filteredLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-slate-50/70">
-                          <td className="px-5 py-3 text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+                          <td className="px-5 py-2.5 text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
                             {log.timestampLabel}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2.5">
                             <p className="font-semibold text-[#0F172A]">{log.actorName}</p>
                             <p className="text-[11.5px] text-slate-500">
-                              {roleDisplay(log.actorRole)} · {log.actorEmail}
+                              <span className={`font-medium ${roleTextTone(log.actorRole)}`}>
+                                {roleDisplay(log.actorRole)}
+                              </span>{' '}
+                              · {log.actorEmail}
                             </p>
                           </td>
-                          <td className="px-4 py-3 font-medium text-[#0F172A]">
+                          <td className="px-4 py-2.5 font-medium text-[#0F172A]">
                             {log.action}
                             <span className="block text-[11.5px] font-normal capitalize text-slate-400">
                               {log.category}
                             </span>
                           </td>
-                          <td className="px-5 py-3 text-slate-600">
+                          <td className="px-5 py-2.5 text-slate-600">
                             {log.summary}
                             {log.targetLabel && (
                               <span className="block text-[11.5px] text-slate-400 tabular-nums">
@@ -1281,12 +1541,11 @@ export function ManagementView({
           )}
 
           {section === 'people' && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
                 {(
                   [
-                    { id: 'all', label: 'All people' },
-                    { id: 'students', label: `Students (${enrolledStudents.length})` },
+                    { id: 'students', label: `Students (${cleanEnrolledStudents.length})` },
                     {
                       id: 'staff',
                       label: `Tutors & Supervisors (${staffAccounts.length})`,
@@ -1298,7 +1557,7 @@ export function ManagementView({
                     key={tab.id}
                     type="button"
                     onClick={() => setPeopleFilter(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       peopleFilter === tab.id
                         ? 'bg-[#EEF2FF] text-[#3730A3]'
                         : 'text-slate-600 hover:text-[#0F172A]'
@@ -1309,7 +1568,7 @@ export function ManagementView({
                 ))}
               </div>
 
-              {(peopleFilter === 'all' || peopleFilter === 'students') && (
+              {peopleFilter === 'students' && (
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
                   <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <div>
@@ -1317,7 +1576,7 @@ export function ManagementView({
                         Student hostel roster
                       </h2>
                       <p className="mt-0.5 text-[12.5px] text-slate-500">
-                        Add, edit, export, or remove student enrollment directly as Management.
+                        Only students enrolled here can access the Student portal.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1352,7 +1611,7 @@ export function ManagementView({
                       <button
                         type="button"
                         onClick={exportStudentsCsv}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -1360,7 +1619,7 @@ export function ManagementView({
                       <button
                         type="button"
                         onClick={() => setEnrollOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
                         <span>Enroll</span>
@@ -1369,24 +1628,50 @@ export function ManagementView({
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[660px] border-collapse text-left">
+                    <table className="w-full min-w-[680px] border-collapse text-left">
                       <thead>
                         <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
                           <th className="px-5 py-2.5">Student &amp; email</th>
                           <th className="px-4 py-2.5">Reg No. &amp; Dept</th>
                           <th className="px-4 py-2.5">Block / Room</th>
+                          <th className="px-4 py-2.5">Parent contact</th>
                           <th className="px-4 py-2.5">Status</th>
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      <tbody className="divide-y divide-slate-100 text-[13px]">
                         {filteredStudents.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={5}
-                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                              colSpan={6}
+                              className="px-5 py-10 text-center text-[13px] text-slate-500"
                             >
-                              No students enrolled yet. Click Enroll to add your first student.
+                              {hasStudentFilters ? (
+                                <>
+                                  <p>No students match the current filter.</p>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setStudentBlockFilter('All');
+                                      setStudentSearch('');
+                                    }}
+                                    className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  >
+                                    Clear filters
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <p>No students enrolled yet.</p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEnrollOpen(true)}
+                                    className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  >
+                                    + Enroll first student
+                                  </button>
+                                </>
+                              )}
                             </td>
                           </tr>
                         ) : (
@@ -1404,13 +1689,16 @@ export function ManagementView({
                                 <td className="px-4 py-3 text-slate-600 tabular-nums">
                                   {s.block} · Room {s.room}
                                 </td>
+                                <td className="px-4 py-3 text-slate-500 tabular-nums">
+                                  {s.parentPhone || '—'}
+                                </td>
                                 <td className="px-4 py-3">
                                   <StatusPill
                                     status={active ? 'Approved' : 'Scheduled'}
                                     label={active ? 'Active' : 'Pending login'}
                                   />
                                 </td>
-                                <td className="px-5 py-3 text-right">
+                                <td className="px-5 py-3 text-right whitespace-nowrap">
                                   <div className="inline-flex items-center gap-2">
                                     <button
                                       type="button"
@@ -1447,8 +1735,8 @@ export function ManagementView({
                 </section>
               )}
 
-              {(peopleFilter === 'all' || peopleFilter === 'staff') && (
-                <>
+              {peopleFilter === 'staff' && (
+                <div className="space-y-6">
                   <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
                     <h2 className="text-[17px] font-bold text-[#0F172A]">
                       Add Resident Tutor / Hostel Supervisor
@@ -1606,7 +1894,7 @@ export function ManagementView({
                             <th className="px-5 py-2.5 text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                        <tbody className="divide-y divide-slate-100 text-[13px]">
                           {users.length === 0 ? (
                             <tr>
                               <td
@@ -1617,81 +1905,87 @@ export function ManagementView({
                               </td>
                             </tr>
                           ) : (
-                            users.map((u) => (
-                              <tr key={u.uid} className="hover:bg-slate-50/60">
-                                <td className="px-5 py-3">
-                                  <p className="font-semibold text-[#0F172A]">{u.name}</p>
-                                  <p className="text-[12px] text-slate-500">{u.email}</p>
-                                </td>
-                                <td className="px-4 py-3 text-slate-600 tabular-nums">
-                                  {u.role === 'student'
-                                    ? `${u.collegeId} · ${u.block}-${u.room}`
-                                    : `${u.collegeId} · ${u.department}`}
-                                </td>
-                                <td className="px-4 py-3">
-                                  {u.role === 'management' ? (
-                                    <span className="text-[12.5px] font-semibold text-[#3730A3]">
-                                      Management
-                                    </span>
-                                  ) : (
-                                    <select
-                                      aria-label={`Role for ${u.name}`}
-                                      value={u.role}
-                                      onChange={async (e) => {
-                                        const nextRole = e.target.value as Role;
-                                        try {
-                                          await onUpdateUserRecord(u.uid, {
-                                            role: nextRole,
-                                          });
-                                          onToast(
-                                            `${u.name} updated to ${roleDisplay(nextRole)}.`,
-                                          );
-                                        } catch {
-                                          onToast('Could not update role.', 'error');
+                            users.map((u) => {
+                              const isMgmtUser =
+                                u.uid === profile.uid ||
+                                u.role === 'management' ||
+                                isAdminEmail(u.email);
+                              return (
+                                <tr key={u.uid} className="hover:bg-slate-50/60">
+                                  <td className="px-5 py-3">
+                                    <p className="font-semibold text-[#0F172A]">{u.name}</p>
+                                    <p className="text-[12px] text-slate-500">{u.email}</p>
+                                  </td>
+                                  <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                    {u.role === 'student' && !isMgmtUser
+                                      ? `${u.collegeId} · ${u.block}-${u.room}`
+                                      : `${u.collegeId} · ${u.department}`}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    {isMgmtUser ? (
+                                      <span className="text-[12.5px] font-semibold text-[#3730A3]">
+                                        Management (You)
+                                      </span>
+                                    ) : (
+                                      <select
+                                        aria-label={`Role for ${u.name}`}
+                                        value={u.role}
+                                        onChange={async (e) => {
+                                          const nextRole = e.target.value as Role;
+                                          try {
+                                            await onUpdateUserRecord(u.uid, {
+                                              role: nextRole,
+                                            });
+                                            onToast(
+                                              `${u.name} updated to ${roleDisplay(nextRole)}.`,
+                                            );
+                                          } catch {
+                                            onToast('Could not update role.', 'error');
+                                          }
+                                        }}
+                                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                                      >
+                                        <option value="student">Student</option>
+                                        <option value="tutor">Resident Tutor</option>
+                                        <option value="supervisor">Hostel Supervisor</option>
+                                      </select>
+                                    )}
+                                  </td>
+                                  <td className="px-5 py-3 text-right">
+                                    {!isMgmtUser ? (
+                                      <button
+                                        type="button"
+                                        aria-label={`Delete account ${u.name}`}
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            kind: 'userAccount',
+                                            uid: u.uid,
+                                            role: u.role,
+                                            label: u.name,
+                                          })
                                         }
-                                      }}
-                                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
-                                    >
-                                      <option value="student">Student</option>
-                                      <option value="tutor">Resident Tutor</option>
-                                      <option value="supervisor">Hostel Supervisor</option>
-                                    </select>
-                                  )}
-                                </td>
-                                <td className="px-5 py-3 text-right">
-                                  {u.uid !== profile.uid && u.role !== 'management' ? (
-                                    <button
-                                      type="button"
-                                      aria-label={`Delete account ${u.name}`}
-                                      onClick={() =>
-                                        setPendingDelete({
-                                          kind: 'userAccount',
-                                          uid: u.uid,
-                                          role: u.role,
-                                          label: u.name,
-                                        })
-                                      }
-                                      className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </button>
-                                  ) : (
-                                    <span className="text-[11.5px] font-medium text-slate-400">
-                                      Protected
-                                    </span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))
+                                        className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
+                                    ) : (
+                                      <span className="text-[11.5px] font-medium text-slate-400">
+                                        Protected
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>
                     </div>
                   </section>
-                </>
+                </div>
               )}
 
-              {(peopleFilter === 'all' || peopleFilter === 'techs') && (
+              {peopleFilter === 'techs' && (
                 <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
                   <h2 className="text-[17px] font-bold text-[#0F172A]">
                     Maintenance technicians
@@ -1784,7 +2078,7 @@ export function ManagementView({
           )}
 
           {section === 'operations' && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
                 {(
                   [
@@ -1797,7 +2091,7 @@ export function ManagementView({
                     key={tab.id}
                     type="button"
                     onClick={() => setOpsTab(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       opsTab === tab.id
                         ? 'bg-[#EEF2FF] text-[#3730A3]'
                         : 'text-slate-600 hover:text-[#0F172A]'
@@ -1842,7 +2136,7 @@ export function ManagementView({
                       <button
                         type="button"
                         onClick={exportLeavesCsv}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -1859,14 +2153,26 @@ export function ManagementView({
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      <tbody className="divide-y divide-slate-100 text-[13px]">
                         {filteredLeaves.length === 0 ? (
                           <tr>
                             <td
                               colSpan={4}
-                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                              className="px-5 py-10 text-center text-[13px] text-slate-500"
                             >
-                              No matching leave requests.
+                              <p>No matching leave requests.</p>
+                              {(leaveFilter !== 'All' || leaveSearch.trim()) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLeaveFilter('All');
+                                    setLeaveSearch('');
+                                  }}
+                                  className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                >
+                                  Clear filters
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ) : (
@@ -1886,7 +2192,7 @@ export function ManagementView({
                               <td className="px-4 py-3">
                                 <StatusPill status={l.stage} />
                               </td>
-                              <td className="px-5 py-3 text-right">
+                              <td className="px-5 py-3 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-2">
                                   <button
                                     type="button"
@@ -1958,10 +2264,20 @@ export function ManagementView({
                         <option value="Awaiting OTP">Awaiting OTP</option>
                         <option value="Resolved">Resolved</option>
                       </select>
+                      <label className="relative block w-full sm:w-44">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          value={repairSearch}
+                          onChange={(e) => setRepairSearch(e.target.value)}
+                          placeholder="Search ticket..."
+                          className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                        />
+                      </label>
                       <button
                         type="button"
                         onClick={exportRepairsCsv}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -1979,14 +2295,27 @@ export function ManagementView({
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      <tbody className="divide-y divide-slate-100 text-[13px]">
                         {filteredRepairs.length === 0 ? (
                           <tr>
                             <td
                               colSpan={5}
-                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                              className="px-5 py-10 text-center text-[13px] text-slate-500"
                             >
-                              No matching repair tickets.
+                              <p>No matching repair tickets.</p>
+                              {hasRepairFilters && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRepairBlockFilter('All');
+                                    setRepairStatusFilter('All');
+                                    setRepairSearch('');
+                                  }}
+                                  className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                >
+                                  Clear filters
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ) : (
@@ -2007,7 +2336,7 @@ export function ManagementView({
                               <td className="px-4 py-3 text-slate-600">
                                 {issue.technician || 'Unassigned'}
                               </td>
-                              <td className="px-5 py-3 text-right">
+                              <td className="px-5 py-3 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-2">
                                   <button
                                     type="button"
@@ -2127,19 +2456,24 @@ export function ManagementView({
           {section === 'circulars' && (
             <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
               <div className="flex items-center justify-between px-5 py-4">
-                <h2 className="text-[17px] font-bold text-[#0F172A]">
-                  Published circulars &amp; alerts
-                </h2>
+                <div>
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Published circulars &amp; alerts ({circulars.length})
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-slate-500">
+                    Notices published here appear immediately on student home feeds.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setCircularModalOpen(true)}
-                  className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                  className="text-[13px] font-semibold text-[#3730A3] hover:underline whitespace-nowrap cursor-pointer"
                 >
                   + New circular
                 </button>
               </div>
               {circulars.length === 0 ? (
-                <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                <p className="border-t border-slate-100 px-5 py-10 text-center text-[13px] text-slate-500">
                   No circulars published yet.
                 </p>
               ) : (

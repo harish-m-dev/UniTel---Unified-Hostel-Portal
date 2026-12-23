@@ -189,7 +189,7 @@ export function ProfileModal({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 id="edit-profile-title" className="text-[18px] font-bold text-[#0F172A]">
-              {isAdmin || profile.role === 'management'
+              {isAdmin
                 ? 'Management profile'
                 : profile.role === 'supervisor'
                   ? 'Supervisor profile'

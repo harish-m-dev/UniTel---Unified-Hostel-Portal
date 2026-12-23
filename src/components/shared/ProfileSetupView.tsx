@@ -84,7 +84,9 @@ export function ProfileSetupView({
         </h1>
         <p className="mt-1 text-[13px] text-slate-500">
           Signed in as <span className="font-semibold text-[#0F172A]">{email}</span>.
-          Student accounts are enrolled directly by Resident Tutors or Management.
+          {isAdmin
+            ? ' Manage students, staff, reports, and portal operations.'
+            : ' Student accounts are enrolled directly by Resident Tutors.'}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">

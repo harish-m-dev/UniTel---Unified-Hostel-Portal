@@ -15,7 +15,11 @@ import {
 } from 'lucide-react';
 import type { StaffInviteDraft } from '../../hooks/useUniTelFirestore';
 import { DAYS_OF_WEEK, formatDateRange, formatShortDate } from '../../lib/dates';
-import { ALLOWED_EMAIL_DOMAIN, isAllowedEmail } from '../../lib/firebase';
+import {
+  ALLOWED_EMAIL_DOMAIN,
+  isAdminEmail,
+  isAllowedEmail,
+} from '../../lib/firebase';
 import {
   BLOCK_OPTIONS,
   BLOOD_GROUP_OPTIONS,
@@ -457,8 +461,14 @@ export function HostelSupervisorView({
     }
   };
 
+  const visibleUsers = useMemo(
+    () =>
+      users.filter((u) => u.role !== 'management' && !isAdminEmail(u.email)),
+    [users],
+  );
+
   const unifiedRecords = useMemo<UnifiedRecord[]>(() => {
-    const residentRows: UnifiedRecord[] = users.map((u) => ({
+    const residentRows: UnifiedRecord[] = visibleUsers.map((u) => ({
       id: u.collegeId,
       key: `user-${u.uid}`,
       type: 'Resident',
@@ -480,7 +490,7 @@ export function HostelSupervisorView({
       action: 'View',
     }));
     return [...residentRows, ...leaveRows, ...repairRows];
-  }, [users, leaveRequests, repairs]);
+  }, [visibleUsers, leaveRequests, repairs]);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1233,7 +1243,7 @@ export function HostelSupervisorView({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-[13.5px]">
-                        {users.length === 0 ? (
+                        {visibleUsers.length === 0 ? (
                           <tr>
                             <td
                               colSpan={4}
@@ -1243,7 +1253,7 @@ export function HostelSupervisorView({
                             </td>
                           </tr>
                         ) : (
-                          users.map((u) => (
+                          visibleUsers.map((u) => (
                             <tr key={u.uid} className="hover:bg-slate-50/60">
                               <td className="px-5 py-3">
                                 <p className="font-semibold text-[#0F172A]">{u.name}</p>

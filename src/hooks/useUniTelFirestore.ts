@@ -375,7 +375,38 @@ export function useUniTelFirestore(
     return unsub;
   }, [uid, email, profileLoaded, profile?.role, isAdmin, enrollmentAttempt]);
 
-  // 1b. If a non-admin signed in with no profile yet, auto-create from staffInvites or enrolledStudents
+  // 1b. Admin account maintenance: ensure 26z163@psgitech.ac.in is never listed as a student
+  // and auto-upgrade any legacy student/supervisor/tutor role doc to 'management'.
+  useEffect(() => {
+    if (!uid || !email || !profileLoaded || !isAdmin) return;
+    const studentKey = emailToDocId(email);
+
+    void (async () => {
+      try {
+        const enrolledRef = doc(db, `enrolledStudents/${studentKey}`);
+        const enrolledSnap = await getDoc(enrolledRef);
+        if (enrolledSnap.exists()) {
+          await deleteDoc(enrolledRef);
+        }
+      } catch (err) {
+        console.error('Could not remove admin from enrolledStudents:', err);
+      }
+
+      if (profile && profile.role !== 'management') {
+        try {
+          await updateDoc(doc(db, `users/${uid}`), {
+            role: 'management',
+            messAutoPauseEnabled: false,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          console.error('Could not upgrade admin profile role to management:', err);
+        }
+      }
+    })();
+  }, [uid, email, profileLoaded, isAdmin, profile]);
+
+  // 1d. If a non-admin signed in with no profile yet, auto-create from staffInvites or enrolledStudents
   useEffect(() => {
     if (!uid || !email || !profileLoaded || profile !== null) return;
     if (isAdmin) {
@@ -623,6 +654,7 @@ export function useUniTelFirestore(
           (snap) => {
             const list = snap.docs
               .map((d) => d.data() as EnrolledStudent)
+              .filter((s) => !isAdminEmail(s.email))
               .sort((a, b) => a.name.localeCompare(b.name));
             setEnrolledStudents(list);
           },
@@ -1145,6 +1177,9 @@ export function useUniTelFirestore(
     async (draft: EnrolledStudentDraft): Promise<EnrolledStudent> => {
       if (!uid || !effectiveProfile) throw new Error('Not signed in.');
       const normalizedEmail = draft.email.trim().toLowerCase();
+      if (isAdminEmail(normalizedEmail)) {
+        throw new Error('The Management account cannot be enrolled as a student.');
+      }
       const id = emailToDocId(normalizedEmail);
       const cleanReg = sanitizeId(draft.registerNo, 32);
       if (!cleanReg) {

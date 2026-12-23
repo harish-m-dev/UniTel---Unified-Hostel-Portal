@@ -9,6 +9,7 @@ import {
   type DemoState,
 } from '../data/demoState';
 import { DAYS_OF_WEEK, emailToDocId, isoFromToday } from '../lib/dates';
+import { isAdminEmail } from '../lib/firebase';
 import type {
   AuditCategory,
   AuditLog,
@@ -298,6 +299,9 @@ export function useDemoStore(role: Role) {
   const enrollStudent = useCallback(
     async (draft: EnrolledStudentDraft): Promise<EnrolledStudent> => {
       const normalizedEmail = draft.email.trim().toLowerCase();
+      if (isAdminEmail(normalizedEmail)) {
+        throw new Error('The Management account cannot be enrolled as a student.');
+      }
       const created: EnrolledStudent = {
         id: emailToDocId(normalizedEmail),
         email: normalizedEmail,

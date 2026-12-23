@@ -174,7 +174,7 @@ export function createDemoState(): DemoState {
     },
     {
       uid: DEMO_MANAGEMENT_UID,
-      email: '26z163@psgitech.ac.in',
+      email: 'management.demo@psgitech.ac.in',
       collegeId: 'MGMT-001',
       name: 'Hostel Management',
       role: 'management',
