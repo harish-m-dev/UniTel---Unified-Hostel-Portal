@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   createDemoState,
+  DEMO_MANAGEMENT_UID,
   DEMO_STORAGE_KEY,
   DEMO_STUDENT_UID,
   DEMO_SUPERVISOR_UID,
@@ -9,6 +10,8 @@ import {
 } from '../data/demoState';
 import { DAYS_OF_WEEK, emailToDocId, isoFromToday } from '../lib/dates';
 import type {
+  AuditCategory,
+  AuditLog,
   Circular,
   DayMessMenu,
   EnrolledStudent,
@@ -20,10 +23,15 @@ import type {
   RepairIssue,
   RepairStatus,
   Role,
+  StaffInvite,
   Technician,
   UserProfile,
 } from '../types/unitel';
-import type { EnrolledStudentDraft, ProfileDraft } from './useUniTelFirestore';
+import type {
+  EnrolledStudentDraft,
+  ProfileDraft,
+  StaffInviteDraft,
+} from './useUniTelFirestore';
 
 function loadDemoState(): DemoState {
   try {
@@ -42,7 +50,11 @@ function loadDemoState(): DemoState {
     ) {
       return createDemoState();
     }
-    return parsed as DemoState;
+    return {
+      ...(parsed as DemoState),
+      staffInvites: Array.isArray(parsed.staffInvites) ? parsed.staffInvites : [],
+      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+    };
   } catch {
     return createDemoState();
   }
@@ -85,9 +97,34 @@ function generateOtp(): string {
 }
 
 function roleToDemoUid(role: Role): string {
+  if (role === 'management') return DEMO_MANAGEMENT_UID;
   if (role === 'tutor') return DEMO_TUTOR_UID;
   if (role === 'supervisor') return DEMO_SUPERVISOR_UID;
   return DEMO_STUDENT_UID;
+}
+
+function makeDemoLog(
+  actor: UserProfile,
+  category: AuditCategory,
+  action: string,
+  summary: string,
+  targetLabel?: string,
+): AuditLog {
+  const now = new Date();
+  const date = isoFromToday(0);
+  return {
+    id: makeShortCode('LOG'),
+    actorUid: actor.uid,
+    actorName: actor.name,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    category,
+    action,
+    summary,
+    targetLabel,
+    date,
+    timestampLabel: `${date} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+  };
 }
 
 export function useDemoStore(role: Role) {
@@ -159,19 +196,103 @@ export function useDemoStore(role: Role) {
       targetUid: string,
       updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
     ) => {
-      setState((prev) => ({
-        ...prev,
-        users: prev.users.map((u) => (u.uid === targetUid ? { ...u, ...updates } : u)),
-      }));
+      setState((prev) => {
+        const target = prev.users.find((u) => u.uid === targetUid);
+        if (!target) return prev;
+        const nextRole = updates.role ?? target.role;
+        const nextUser: UserProfile = {
+          ...target,
+          ...updates,
+          collegeId:
+            updates.registerNo !== undefined
+              ? updates.registerNo.trim().toUpperCase()
+              : updates.collegeId !== undefined
+                ? updates.collegeId.trim().toUpperCase()
+                : target.collegeId,
+          department:
+            updates.deptAndSec !== undefined
+              ? updates.deptAndSec.trim()
+              : updates.department !== undefined
+                ? updates.department.trim()
+                : target.department,
+          messAutoPauseEnabled: nextRole === 'student',
+        };
+        const emailKey = emailToDocId(target.email);
+        let nextEnrolled = prev.enrolledStudents;
+        if (nextRole === 'student') {
+          const exists = prev.enrolledStudents.some((s) => s.id === emailKey);
+          if (exists) {
+            nextEnrolled = prev.enrolledStudents.map((s) =>
+              s.id === emailKey
+                ? {
+                    ...s,
+                    name: nextUser.name,
+                    registerNo: nextUser.registerNo || nextUser.collegeId,
+                    deptAndSec: nextUser.deptAndSec || nextUser.department,
+                    age: nextUser.age || s.age,
+                    bloodGroup: nextUser.bloodGroup || s.bloodGroup,
+                    address: nextUser.address || s.address,
+                    block: nextUser.block,
+                    room: nextUser.room,
+                    phone: nextUser.phone,
+                    parentName: nextUser.parentName || s.parentName,
+                    parentPhone: nextUser.parentPhone || s.parentPhone,
+                  }
+                : s,
+            );
+          } else {
+            nextEnrolled = [
+              {
+                id: emailKey,
+                email: target.email,
+                name: nextUser.name,
+                registerNo: nextUser.registerNo || nextUser.collegeId,
+                deptAndSec: nextUser.deptAndSec || nextUser.department || 'General',
+                age: nextUser.age || 18,
+                bloodGroup: nextUser.bloodGroup || 'O+',
+                address: nextUser.address || 'Hostel Resident',
+                block: nextUser.block || 'A1',
+                room: nextUser.room || '101',
+                phone: nextUser.phone || '',
+                parentName: nextUser.parentName || 'Guardian',
+                parentPhone: nextUser.parentPhone || 'Not provided',
+                enrolledByUid: profile.uid,
+                enrolledByName: profile.name,
+                enrolledOn: isoFromToday(0),
+              },
+              ...prev.enrolledStudents,
+            ];
+          }
+        } else {
+          nextEnrolled = prev.enrolledStudents.filter((s) => s.id !== emailKey);
+        }
+
+        return {
+          ...prev,
+          users: prev.users.map((u) => (u.uid === targetUid ? nextUser : u)),
+          enrolledStudents: nextEnrolled,
+        };
+      });
     },
-    [],
+    [profile.uid, profile.name],
   );
 
   const deleteUserRecord = useCallback(async (targetUid: string) => {
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.filter((u) => u.uid !== targetUid),
-    }));
+    setState((prev) => {
+      const target = prev.users.find((u) => u.uid === targetUid);
+      const emailKey = target ? emailToDocId(target.email) : '';
+      return {
+        ...prev,
+        users: prev.users.filter((u) => u.uid !== targetUid),
+        enrolledStudents:
+          target && target.role === 'student'
+            ? prev.enrolledStudents.filter((s) => s.id !== emailKey)
+            : prev.enrolledStudents,
+        staffInvites: target
+          ? prev.staffInvites.filter((s) => s.id !== emailKey)
+          : prev.staffInvites,
+      };
+    });
   }, []);
 
   const enrollStudent = useCallback(
@@ -201,10 +322,20 @@ export function useDemoStore(role: Role) {
           created,
           ...prev.enrolledStudents.filter((s) => s.id !== created.id),
         ].sort((a, b) => a.name.localeCompare(b.name)),
+        auditLogs: [
+          makeDemoLog(
+            profile,
+            'directory',
+            'Enrolled student',
+            `Enrolled ${created.name} (${created.registerNo}) in ${created.block} • ${created.room}.`,
+            created.registerNo,
+          ),
+          ...prev.auditLogs,
+        ],
       }));
       return created;
     },
-    [profile.uid, profile.name],
+    [profile],
   );
 
   const updateEnrolledStudent = useCallback(
@@ -254,9 +385,79 @@ export function useDemoStore(role: Role) {
   );
 
   const deleteEnrolledStudent = useCallback(async (studentKey: string) => {
+    setState((prev) => {
+      const target = prev.enrolledStudents.find((s) => s.id === studentKey);
+      return {
+        ...prev,
+        enrolledStudents: prev.enrolledStudents.filter((s) => s.id !== studentKey),
+        users: target
+          ? prev.users.filter(
+              (u) =>
+                !(
+                  u.role === 'student' &&
+                  u.email.toLowerCase() === target.email.toLowerCase()
+                ),
+            )
+          : prev.users,
+      };
+    });
+  }, []);
+
+  const inviteStaffMember = useCallback(
+    async (draft: StaffInviteDraft): Promise<StaffInvite> => {
+      const normalizedEmail = draft.email.trim().toLowerCase();
+      const created: StaffInvite = {
+        id: emailToDocId(normalizedEmail),
+        email: normalizedEmail,
+        name: draft.name.trim(),
+        staffId: draft.staffId.trim().toUpperCase(),
+        role: draft.role,
+        department: draft.department.trim() || 'Hostel Administration',
+        phone: draft.phone.trim(),
+        invitedByUid: profile.uid,
+        invitedByName: profile.name,
+        invitedOn: isoFromToday(0),
+      };
+      setState((prev) => ({
+        ...prev,
+        staffInvites: [
+          created,
+          ...prev.staffInvites.filter((s) => s.id !== created.id),
+        ].sort((a, b) => a.name.localeCompare(b.name)),
+        users: prev.users.map((u) =>
+          u.email.toLowerCase() === normalizedEmail
+            ? {
+                ...u,
+                role: created.role,
+                name: created.name,
+                collegeId: created.staffId,
+                department: created.department,
+                phone: created.phone,
+                messAutoPauseEnabled: false,
+              }
+            : u,
+        ),
+        enrolledStudents: prev.enrolledStudents.filter((s) => s.id !== created.id),
+        auditLogs: [
+          makeDemoLog(
+            profile,
+            'directory',
+            `Authorized ${created.role}`,
+            `Authorized ${created.name} (${created.email}) as ${created.role}.`,
+            created.email,
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+      return created;
+    },
+    [profile],
+  );
+
+  const deleteStaffInvite = useCallback(async (staffKey: string) => {
     setState((prev) => ({
       ...prev,
-      enrolledStudents: prev.enrolledStudents.filter((s) => s.id !== studentKey),
+      staffInvites: prev.staffInvites.filter((s) => s.id !== staffKey),
     }));
   }, []);
 
@@ -428,9 +629,13 @@ export function useDemoStore(role: Role) {
       const today = isoFromToday(0);
       setState((prev) => {
         const target = prev.leaveRequests.find((l) => l.id === leaveId);
+        const studentRecord = target
+          ? prev.users.find((u) => u.uid === target.studentUid)
+          : undefined;
         const shouldPause =
           Boolean(target) &&
           target?.studentUid === DEMO_STUDENT_UID &&
+          (studentRecord ? studentRecord.messAutoPauseEnabled : true) &&
           stage === 'Approved' &&
           target.fromDate <= today &&
           target.returnDate >= today;
@@ -450,22 +655,31 @@ export function useDemoStore(role: Role) {
                       : stage === 'Parent approval'
                         ? false
                         : l.parentApproved,
-                  tutorNote:
-                    tutorNote !== undefined && tutorNote.trim()
-                      ? tutorNote.trim()
-                      : l.tutorNote,
+                  tutorNote: tutorNote !== undefined ? tutorNote.trim() : l.tutorNote,
                 }
               : l,
           ),
           messTokens: shouldPause
             ? prev.messTokens.map((t) =>
-                t.status === 'Upcoming' ? { ...t, status: 'Paused' } : t,
+                t.status === 'Upcoming' || t.status === 'Available'
+                  ? { ...t, status: 'Paused' }
+                  : t,
               )
             : prev.messTokens,
+          auditLogs: [
+            makeDemoLog(
+              profile,
+              'leave',
+              `Leave → ${stage}`,
+              `Moved leave ${leaveId} (${target?.studentName ?? 'Student'}) to ${stage}.`,
+              leaveId,
+            ),
+            ...prev.auditLogs,
+          ],
         };
       });
     },
-    [],
+    [profile],
   );
 
   const submitRepairFault = useCallback(
@@ -583,9 +797,19 @@ export function useDemoStore(role: Role) {
                 : r.otpCode,
           };
         }),
+        auditLogs: [
+          makeDemoLog(
+            profile,
+            'repairs',
+            `Repair → ${updates.status}`,
+            `Updated ticket ${repairId} (${updates.status}${tech ? ` • ${tech}` : ''}).`,
+            repairId,
+          ),
+          ...prev.auditLogs,
+        ],
       }));
     },
-    [],
+    [profile],
   );
 
   const addCircular = useCallback(
@@ -593,11 +817,13 @@ export function useDemoStore(role: Role) {
       payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
     ): Promise<Circular> => {
       const authorRoleLabel =
-        profile.role === 'supervisor'
-          ? 'Hostel Supervisor'
-          : profile.role === 'tutor'
-            ? 'Resident Tutor'
-            : 'Student';
+        profile.role === 'management'
+          ? 'Management'
+          : profile.role === 'supervisor'
+            ? 'Hostel Supervisor'
+            : profile.role === 'tutor'
+              ? 'Resident Tutor'
+              : 'Student';
       const created: Circular = {
         ...payload,
         id: makeShortCode('CIR'),
@@ -609,23 +835,48 @@ export function useDemoStore(role: Role) {
       setState((prev) => ({
         ...prev,
         circulars: [created, ...prev.circulars],
+        auditLogs: [
+          makeDemoLog(
+            profile,
+            'circulars',
+            created.isOutage ? 'Published outage alert' : 'Published circular',
+            `Published "${created.title}" (${created.tag}).`,
+            created.id,
+          ),
+          ...prev.auditLogs,
+        ],
       }));
       return created;
     },
     [profile],
   );
 
-  const deleteCircular = useCallback(async (circularId: string) => {
-    setState((prev) => ({
-      ...prev,
-      circulars: prev.circulars.filter((c) => c.id !== circularId),
-    }));
-  }, []);
+  const deleteCircular = useCallback(
+    async (circularId: string) => {
+      setState((prev) => ({
+        ...prev,
+        circulars: prev.circulars.filter((c) => c.id !== circularId),
+        auditLogs: [
+          makeDemoLog(
+            profile,
+            'circulars',
+            'Deleted circular',
+            `Removed circular ${circularId}.`,
+            circularId,
+          ),
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [profile],
+  );
 
   return {
     profile,
     users: state.users,
     enrolledStudents: state.enrolledStudents,
+    staffInvites: state.staffInvites,
+    auditLogs: state.auditLogs,
     technicians: state.technicians,
     leaveRequests: state.leaveRequests,
     repairs: state.repairs,
@@ -639,6 +890,8 @@ export function useDemoStore(role: Role) {
     enrollStudent,
     updateEnrolledStudent,
     deleteEnrolledStudent,
+    inviteStaffMember,
+    deleteStaffInvite,
     addTechnician,
     deleteTechnician,
     toggleAutoPause,
@@ -648,12 +901,19 @@ export function useDemoStore(role: Role) {
     updateDayMenu,
     submitLeaveRequest,
     withdrawLeaveRequest,
+    deleteLeaveRequest: withdrawLeaveRequest,
     markParentNotified,
     updateLeaveStage,
     submitRepairFault,
     toggleRepairUpvote,
     verifyRepairOtp,
     updateRepairIssue,
+    deleteRepairIssue: async (repairId: string) => {
+      setState((prev) => ({
+        ...prev,
+        repairs: prev.repairs.filter((r) => r.id !== repairId),
+      }));
+    },
     addCircular,
     deleteCircular,
   };

@@ -17,6 +17,7 @@ interface ProfileSetupViewProps {
 export function ProfileSetupView({
   email,
   displayName,
+  isAdmin,
   initialRole,
   onSave,
   onSignOut,
@@ -24,7 +25,11 @@ export function ProfileSetupView({
   const [name, setName] = useState(displayName?.trim() || '');
   const [collegeId, setCollegeId] = useState(deriveCollegeIdFromEmail(email));
   const [role, setRole] = useState<Role>(
-    initialRole === 'student' ? 'supervisor' : initialRole,
+    isAdmin
+      ? 'management'
+      : initialRole === 'student' || initialRole === 'management'
+        ? 'supervisor'
+        : initialRole,
   );
   const [department, setDepartment] = useState('Hostel Administration');
   const [phone, setPhone] = useState('');
@@ -75,11 +80,11 @@ export function ProfileSetupView({
         </div>
 
         <h1 className="mt-6 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A]">
-          Set up admin staff profile
+          {isAdmin ? 'Set up management profile' : 'Set up admin staff profile'}
         </h1>
         <p className="mt-1 text-[13px] text-slate-500">
           Signed in as <span className="font-semibold text-[#0F172A]">{email}</span>.
-          Student accounts are enrolled directly by Resident Tutors.
+          Student accounts are enrolled directly by Resident Tutors or Management.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
@@ -116,6 +121,7 @@ export function ProfileSetupView({
               onChange={(e) => setRole(e.target.value as Role)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
             >
+              {isAdmin && <option value="management">Management (Admin)</option>}
               <option value="supervisor">Hostel Supervisor</option>
               <option value="tutor">Resident Tutor</option>
             </select>

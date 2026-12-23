@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CalendarArrowUp,
   ChevronDown,
+  Download,
   List,
   LogOut,
   Megaphone,
@@ -16,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { EnrolledStudentDraft } from '../../hooks/useUniTelFirestore';
+import { downloadCsv } from '../../lib/csv';
 import { formatDateRange, formatShortDate } from '../../lib/dates';
 import {
   buildLeaveParentMessage,
@@ -36,6 +38,7 @@ import {
   type TutorSection,
   type UserProfile,
 } from '../../types/unitel';
+import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
 import { DetailModal } from '../shared/DetailModal';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
@@ -62,10 +65,12 @@ interface ResidentTutorViewProps {
     stage: LeaveStage,
     tutorNote?: string,
   ) => Promise<void>;
+  onDeleteLeaveRequest: (leaveId: string) => Promise<void>;
   onUpdateRepairIssue: (
     repairId: string,
     updates: { status: RepairStatus; visitWindow: string; technician: string },
   ) => Promise<void>;
+  onDeleteRepairIssue: (repairId: string) => Promise<void>;
   onAddCircular: (
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
@@ -99,7 +104,9 @@ export function ResidentTutorView({
   onDeleteEnrolledStudent,
   onMarkParentNotified,
   onUpdateLeaveStage,
+  onDeleteLeaveRequest,
   onUpdateRepairIssue,
+  onDeleteRepairIssue,
   onAddCircular,
   onDeleteCircular,
   onOpenProfile,
@@ -121,8 +128,13 @@ export function ResidentTutorView({
   const [detailKind, setDetailKind] = useState<'leave' | 'complaint' | 'student' | null>(
     null,
   );
-  const [confirmDeleteStudent, setConfirmDeleteStudent] = useState(false);
-  const [deletingStudent, setDeletingStudent] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: 'student' | 'leave' | 'complaint' | 'circular';
+    id: string;
+    title: string;
+    description: string;
+  } | null>(null);
+  const [deletingItem, setDeletingItem] = useState(false);
 
   // Selected enrolled student bio editor state
   const [stuName, setStuName] = useState('');
@@ -347,13 +359,13 @@ export function ResidentTutorView({
     }
   };
 
-  const handleDeleteNotice = async (circular: Circular) => {
-    try {
-      await onDeleteCircular(circular.id);
-      onToast(`Removed ${circular.title}.`);
-    } catch {
-      onToast('Could not remove circular. Please try again.', 'error');
-    }
+  const requestDeleteCircular = (circular: Circular) => {
+    setPendingDelete({
+      kind: 'circular',
+      id: circular.id,
+      title: circular.title,
+      description: `Delete the notice "${circular.title}"? It will be removed from student home screens immediately.`,
+    });
   };
 
   const handleSaveStudentBio = async (e: React.FormEvent) => {
@@ -380,21 +392,40 @@ export function ResidentTutorView({
     }
   };
 
-  const handleConfirmDeleteStudent = async () => {
-    if (!activeStudent) return;
-    const targetId = activeStudent.id;
-    const label = activeStudent.name;
-    setDeletingStudent(true);
+  const handleExecuteDelete = async () => {
+    if (!pendingDelete) return;
+    setDeletingItem(true);
     try {
-      await onDeleteEnrolledStudent(targetId);
-      setConfirmDeleteStudent(false);
-      setDetailKind(null);
-      setSelectedStudentId('');
-      onToast(`Deleted student ${label} from roster.`);
+      if (pendingDelete.kind === 'student') {
+        await onDeleteEnrolledStudent(pendingDelete.id);
+        if (selectedStudentId === pendingDelete.id) {
+          setSelectedStudentId('');
+          setDetailKind(null);
+        }
+        onToast(`Deleted ${pendingDelete.title} and revoked portal access.`);
+      } else if (pendingDelete.kind === 'leave') {
+        await onDeleteLeaveRequest(pendingDelete.id);
+        if (selectedLeaveId === pendingDelete.id) {
+          setSelectedLeaveId('');
+          setDetailKind(null);
+        }
+        onToast(`Deleted leave request ${pendingDelete.id}.`);
+      } else if (pendingDelete.kind === 'complaint') {
+        await onDeleteRepairIssue(pendingDelete.id);
+        if (selectedComplaintId === pendingDelete.id) {
+          setSelectedComplaintId('');
+          setDetailKind(null);
+        }
+        onToast(`Deleted issue ${pendingDelete.id}.`);
+      } else {
+        await onDeleteCircular(pendingDelete.id);
+        onToast(`Deleted circular "${pendingDelete.title}".`);
+      }
+      setPendingDelete(null);
     } catch {
-      onToast('Could not delete student. Please try again.', 'error');
+      onToast('Could not delete item. Please try again.', 'error');
     } finally {
-      setDeletingStudent(false);
+      setDeletingItem(false);
     }
   };
 
@@ -462,7 +493,6 @@ export function ResidentTutorView({
                   onClick={() => {
                     setSection(item.id);
                     setDetailKind(null);
-                    setConfirmDeleteStudent(false);
                   }}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
@@ -599,14 +629,15 @@ export function ResidentTutorView({
                         <th className="px-5 py-2.5">Request</th>
                         <th className="px-4 py-2.5">Student</th>
                         <th className="px-4 py-2.5">Leave dates</th>
-                        <th className="px-5 py-2.5">Status</th>
+                        <th className="px-4 py-2.5">Status</th>
+                        <th className="px-5 py-2.5 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-[13.5px]">
                       {filteredLeaves.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={4}
+                            colSpan={5}
                             className="px-5 py-8 text-center text-[13px] text-slate-500"
                           >
                             No leave requests yet.
@@ -638,8 +669,28 @@ export function ResidentTutorView({
                               <td className="px-4 py-3.5 text-slate-600 tabular-nums">
                                 {formatDateRange(req.fromDate, req.returnDate)}
                               </td>
-                              <td className="px-5 py-3.5">
+                              <td className="px-4 py-3.5">
                                 <StatusPill status={req.stage} />
+                              </td>
+                              <td
+                                className="px-5 py-3.5 text-right whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={`Delete leave ${req.id}`}
+                                  onClick={() =>
+                                    setPendingDelete({
+                                      kind: 'leave',
+                                      id: req.id,
+                                      title: `Leave request ${req.id}`,
+                                      description: `Permanently delete ${req.studentName}'s leave request (${formatDateRange(req.fromDate, req.returnDate)})?`,
+                                    })
+                                  }
+                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
                               </td>
                             </tr>
                           );
@@ -669,14 +720,15 @@ export function ResidentTutorView({
                         <th className="px-5 py-2.5">Issue</th>
                         <th className="px-4 py-2.5">Location</th>
                         <th className="px-4 py-2.5">Status</th>
-                        <th className="px-5 py-2.5">Follow-up</th>
+                        <th className="px-4 py-2.5">Follow-up</th>
+                        <th className="px-5 py-2.5 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-[13.5px]">
                       {visibleComplaints.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={4}
+                            colSpan={5}
                             className="px-5 py-8 text-center text-[13px] text-slate-500"
                           >
                             No open complaints right now.
@@ -709,12 +761,32 @@ export function ResidentTutorView({
                               <td className="px-4 py-3.5">
                                 <StatusPill status={issue.status} />
                               </td>
-                              <td className="px-5 py-3.5 text-slate-600 tabular-nums">
+                              <td className="px-4 py-3.5 text-slate-600 tabular-nums">
                                 {issue.visitWindow
                                   ? issue.visitWindow
                                   : issue.isShared
                                     ? `${issue.upvotes} upvote${issue.upvotes === 1 ? '' : 's'}`
                                     : issue.nextStep}
+                              </td>
+                              <td
+                                className="px-5 py-3.5 text-right whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={`Delete issue ${issue.id}`}
+                                  onClick={() =>
+                                    setPendingDelete({
+                                      kind: 'complaint',
+                                      id: issue.id,
+                                      title: `Issue ${issue.id}`,
+                                      description: `Permanently delete "${issue.title}" (${issue.location})?`,
+                                    })
+                                  }
+                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
                               </td>
                             </tr>
                           );
@@ -748,6 +820,51 @@ export function ResidentTutorView({
                         className="w-44 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
                       />
                     </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadCsv(
+                          'unitel-students-roster.csv',
+                          [
+                            'Name',
+                            'Register No',
+                            'Email',
+                            'Dept & Sec',
+                            'Age',
+                            'Blood Group',
+                            'Block',
+                            'Room',
+                            'Phone',
+                            'Parent Name',
+                            'Parent Phone',
+                            'Address',
+                            'Enrolled By',
+                            'Enrolled On',
+                          ],
+                          filteredStudents.map((s) => [
+                            s.name,
+                            s.registerNo,
+                            s.email,
+                            s.deptAndSec,
+                            s.age,
+                            s.bloodGroup,
+                            s.block,
+                            s.room,
+                            s.phone,
+                            s.parentName,
+                            s.parentPhone,
+                            s.address,
+                            s.enrolledByName,
+                            s.enrolledOn,
+                          ]),
+                        );
+                        onToast('Student roster exported as CSV.');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>CSV</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setShowEnrollModal(true)}
@@ -792,7 +909,6 @@ export function ResidentTutorView({
                               key={stu.id}
                               onClick={() => {
                                 setSelectedStudentId(stu.id);
-                                setConfirmDeleteStudent(false);
                                 setDetailKind('student');
                               }}
                               className={`cursor-pointer transition-colors ${
@@ -828,7 +944,6 @@ export function ResidentTutorView({
                                     type="button"
                                     onClick={() => {
                                       setSelectedStudentId(stu.id);
-                                      setConfirmDeleteStudent(false);
                                       setDetailKind('student');
                                     }}
                                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[12px] font-semibold text-[#3730A3] hover:bg-indigo-50 cursor-pointer"
@@ -838,11 +953,14 @@ export function ResidentTutorView({
                                   <button
                                     type="button"
                                     aria-label={`Delete ${stu.name}`}
-                                    onClick={() => {
-                                      setSelectedStudentId(stu.id);
-                                      setConfirmDeleteStudent(true);
-                                      setDetailKind('student');
-                                    }}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'student',
+                                        id: stu.id,
+                                        title: stu.name,
+                                        description: `Delete ${stu.name} (${stu.registerNo}) from the roster? Their student portal login will be revoked immediately until re-enrolled.`,
+                                      })
+                                    }
                                     className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
                                   >
                                     <Trash2 className="h-4 w-4" />
@@ -907,7 +1025,7 @@ export function ResidentTutorView({
                         <button
                           type="button"
                           aria-label={`Delete ${c.title}`}
-                          onClick={() => handleDeleteNotice(c)}
+                          onClick={() => requestDeleteCircular(c)}
                           className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -948,45 +1066,13 @@ export function ResidentTutorView({
       {/* Student Bio & Delete Pop-up */}
       <DetailModal
         open={detailKind === 'student' && Boolean(activeStudent)}
-        onClose={() => {
-          setDetailKind(null);
-          setConfirmDeleteStudent(false);
-        }}
+        onClose={() => setDetailKind(null)}
         title={activeStudent?.name}
         subtitle={activeStudent?.email}
         maxWidthClass="max-w-[520px]"
       >
         {activeStudent && (
           <form onSubmit={handleSaveStudentBio} className="space-y-3">
-            {confirmDeleteStudent && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
-                <p className="text-[13px] font-semibold text-[#9F1239]">
-                  Delete student {activeStudent.name}?
-                </p>
-                <p className="mt-0.5 text-[12px] text-rose-800/85">
-                  This removes {activeStudent.name} ({activeStudent.registerNo}) from the enrolled student roster so they can no longer sign in.
-                </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={deletingStudent}
-                    onClick={handleConfirmDeleteStudent}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#BE123C] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-rose-800 disabled:opacity-60 cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {deletingStudent ? 'Deleting...' : 'Confirm delete'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deletingStudent}
-                    onClick={() => setConfirmDeleteStudent(false)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
 
             <label className="block space-y-1">
               <span className="text-[12px] font-semibold text-[#0F172A]">Name</span>
@@ -1124,8 +1210,14 @@ export function ResidentTutorView({
             <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
-                disabled={deletingStudent}
-                onClick={() => setConfirmDeleteStudent(true)}
+                onClick={() =>
+                  setPendingDelete({
+                    kind: 'student',
+                    id: activeStudent.id,
+                    title: activeStudent.name,
+                    description: `Delete ${activeStudent.name} (${activeStudent.registerNo}) from the roster? Their student portal login will be revoked immediately until re-enrolled.`,
+                  })
+                }
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2 text-[13px] font-semibold text-[#BE123C] hover:bg-rose-100/70 cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
@@ -1133,7 +1225,6 @@ export function ResidentTutorView({
               </button>
               <button
                 type="submit"
-                disabled={deletingStudent}
                 className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
               >
                 Save student bio
@@ -1262,7 +1353,7 @@ export function ResidentTutorView({
             </label>
 
             {activeLeave.stage === 'Approved' || activeLeave.stage === 'Declined' ? (
-              <div className="mt-4 border-t border-slate-100 pt-4">
+              <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={handleReopen}
@@ -1289,6 +1380,22 @@ export function ResidentTutorView({
                 </button>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() =>
+                setPendingDelete({
+                  kind: 'leave',
+                  id: activeLeave.id,
+                  title: `Leave request ${activeLeave.id}`,
+                  description: `Permanently delete ${activeLeave.studentName}'s leave request (${formatDateRange(activeLeave.fromDate, activeLeave.returnDate)})?`,
+                })
+              }
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 py-2 text-[12.5px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete leave request
+            </button>
           </div>
         )}
       </DetailModal>
@@ -1374,9 +1481,36 @@ export function ResidentTutorView({
                 Mark Awaiting OTP
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() =>
+                setPendingDelete({
+                  kind: 'complaint',
+                  id: activeComplaint.id,
+                  title: `Issue ${activeComplaint.id}`,
+                  description: `Permanently delete "${activeComplaint.title}" (${activeComplaint.location})?`,
+                })
+              }
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 py-2 text-[12.5px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete complaint
+            </button>
           </div>
         )}
       </DetailModal>
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingDelete)}
+        title={pendingDelete ? `Delete ${pendingDelete.title}?` : 'Confirm delete'}
+        description={pendingDelete?.description ?? ''}
+        loading={deletingItem}
+        onCancel={() => {
+          if (!deletingItem) setPendingDelete(null);
+        }}
+        onConfirm={handleExecuteDelete}
+      />
 
       <PostCircularModal
         open={showNoticeModal}

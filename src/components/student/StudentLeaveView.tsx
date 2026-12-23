@@ -7,6 +7,7 @@ import {
   getWhatsAppUrl,
 } from '../../lib/parentAlerts';
 import type { LeaveRequest, UserProfile } from '../../types/unitel';
+import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
 import { StatusPill } from '../shared/StatusPill';
 
 interface StudentLeaveViewProps {
@@ -60,6 +61,8 @@ export function StudentLeaveView({
   const [selectedRequestId, setSelectedRequestId] = useState<string>(
     myRequests[0]?.id ?? '',
   );
+  const [pendingWithdrawId, setPendingWithdrawId] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [fromDate, setFromDate] = useState<string>(isoFromToday(2));
   const [returnDate, setReturnDate] = useState<string>(isoFromToday(4));
   const [departureTime, setDepartureTime] = useState<string>('17:30');
@@ -498,15 +501,7 @@ export function StudentLeaveView({
                 <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
                   <button
                     type="button"
-                    onClick={async () => {
-                      const id = trackedRequest.id;
-                      try {
-                        await onWithdrawLeave(id);
-                        onToast(`Withdrew leave request ${id}.`);
-                      } catch {
-                        onToast('Could not withdraw leave request.', 'error');
-                      }
-                    }}
+                    onClick={() => setPendingWithdrawId(trackedRequest.id)}
                     className="text-[12.5px] font-semibold text-[#BE123C] hover:underline cursor-pointer"
                   >
                     Withdraw request
@@ -521,6 +516,34 @@ export function StudentLeaveView({
           )}
         </section>
       </div>
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingWithdrawId)}
+        title="Withdraw leave request?"
+        description={
+          pendingWithdrawId
+            ? `This will permanently delete leave request ${pendingWithdrawId}. This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Withdraw request"
+        loading={withdrawing}
+        onCancel={() => {
+          if (!withdrawing) setPendingWithdrawId(null);
+        }}
+        onConfirm={async () => {
+          if (!pendingWithdrawId) return;
+          setWithdrawing(true);
+          try {
+            await onWithdrawLeave(pendingWithdrawId);
+            onToast(`Withdrew leave request ${pendingWithdrawId}.`);
+            setPendingWithdrawId(null);
+          } catch {
+            onToast('Could not withdraw leave request.', 'error');
+          } finally {
+            setWithdrawing(false);
+          }
+        }}
+      />
     </div>
   );
 }

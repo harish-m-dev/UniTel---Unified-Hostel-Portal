@@ -6,7 +6,6 @@ import {
   LogOut,
   Megaphone,
   Plus,
-  RotateCcw,
   Search,
   Trash2,
   UserCircle,
@@ -14,7 +13,9 @@ import {
   Utensils,
   Wrench,
 } from 'lucide-react';
+import type { StaffInviteDraft } from '../../hooks/useUniTelFirestore';
 import { DAYS_OF_WEEK, formatDateRange, formatShortDate } from '../../lib/dates';
+import { ALLOWED_EMAIL_DOMAIN, isAllowedEmail } from '../../lib/firebase';
 import {
   BLOCK_OPTIONS,
   BLOOD_GROUP_OPTIONS,
@@ -25,10 +26,12 @@ import {
   type RepairIssue,
   type RepairStatus,
   type Role,
+  type StaffInvite,
   type SupervisorSection,
   type Technician,
   type UserProfile,
 } from '../../types/unitel';
+import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
 import { DetailModal } from '../shared/DetailModal';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
@@ -37,6 +40,7 @@ import { UniTelLogo } from '../shared/UniTelLogo';
 interface HostelSupervisorViewProps {
   profile: UserProfile;
   users: UserProfile[];
+  staffInvites: StaffInvite[];
   technicians: Technician[];
   leaveRequests: LeaveRequest[];
   repairs: RepairIssue[];
@@ -46,18 +50,21 @@ interface HostelSupervisorViewProps {
     repairId: string,
     updates: { status: RepairStatus; visitWindow: string; technician: string },
   ) => Promise<void>;
+  onDeleteRepairIssue: (repairId: string) => Promise<void>;
+  onDeleteLeaveRequest: (leaveId: string) => Promise<void>;
   onUpdateUserRecord: (
     targetUid: string,
     updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
   ) => Promise<void>;
   onDeleteUserRecord: (targetUid: string) => Promise<void>;
+  onInviteStaffMember: (draft: StaffInviteDraft) => Promise<StaffInvite>;
+  onDeleteStaffInvite: (staffKey: string) => Promise<void>;
   onAddTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
   onDeleteTechnician: (techId: string) => Promise<void>;
   onUpdateDayMenu: (
     day: DayMessMenu['day'],
     meals: Pick<DayMessMenu, 'breakfast' | 'lunch' | 'snacks' | 'dinner'>,
   ) => Promise<void>;
-  onResetMyMessTokens: () => Promise<void>;
   onAddCircular: (
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
@@ -80,6 +87,14 @@ type InspectorMode =
   | { kind: 'resident'; uid: string }
   | { kind: 'leave'; leaveId: string };
 
+type PendingDelete =
+  | { kind: 'issue'; id: string; title: string; label: string }
+  | { kind: 'leave'; id: string; label: string }
+  | { kind: 'resident'; uid: string; role: Role; label: string }
+  | { kind: 'staffInvite'; id: string; label: string }
+  | { kind: 'tech'; id: string; label: string }
+  | { kind: 'circular'; id: string; label: string };
+
 const BLOCK_FILTERS: ('All' | BlockName)[] = ['All', ...BLOCK_OPTIONS];
 const STATUS_FILTERS: ('All' | RepairStatus)[] = [
   'All',
@@ -92,18 +107,22 @@ const STATUS_FILTERS: ('All' | RepairStatus)[] = [
 export function HostelSupervisorView({
   profile,
   users,
+  staffInvites,
   technicians,
   leaveRequests,
   repairs,
   weeklyMenu,
   circulars,
   onUpdateRepairIssue,
+  onDeleteRepairIssue,
+  onDeleteLeaveRequest,
   onUpdateUserRecord,
   onDeleteUserRecord,
+  onInviteStaffMember,
+  onDeleteStaffInvite,
   onAddTechnician,
   onDeleteTechnician,
   onUpdateDayMenu,
-  onResetMyMessTokens,
   onAddCircular,
   onDeleteCircular,
   onOpenProfile,
@@ -121,6 +140,17 @@ export function HostelSupervisorView({
   const [inspectorMode, setInspectorMode] = useState<InspectorMode | null>(null);
   const [otpWarning, setOtpWarning] = useState<string | null>(null);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deletingItem, setDeletingItem] = useState(false);
+
+  // Add staff authorization form
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffName, setStaffName] = useState('');
+  const [staffId, setStaffId] = useState('');
+  const [staffRole, setStaffRole] = useState<'tutor' | 'supervisor'>('tutor');
+  const [staffDept, setStaffDept] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [invitingStaff, setInvitingStaff] = useState(false);
 
   // Add technician form
   const [techName, setTechName] = useState('');
@@ -298,6 +328,48 @@ export function HostelSupervisorView({
     }
   };
 
+  const handleInviteStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAllowedEmail(staffEmail)) {
+      onToast(`Enter a valid ${ALLOWED_EMAIL_DOMAIN} email address.`, 'error');
+      return;
+    }
+    if (!staffName.trim() || !staffId.trim()) {
+      onToast('Enter both staff name and Staff ID.', 'error');
+      return;
+    }
+    setInvitingStaff(true);
+    try {
+      const created = await onInviteStaffMember({
+        email: staffEmail.trim().toLowerCase(),
+        name: staffName.trim(),
+        staffId: staffId.trim(),
+        role: staffRole,
+        department: staffDept.trim() || 'Hostel Administration',
+        phone: staffPhone.trim(),
+      });
+      setStaffEmail('');
+      setStaffName('');
+      setStaffId('');
+      setStaffRole('tutor');
+      setStaffDept('');
+      setStaffPhone('');
+      onToast(
+        `Authorized ${created.name} as ${
+          created.role === 'tutor' ? 'Resident Tutor' : 'Hostel Supervisor'
+        }.`,
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Could not authorize staff account. Please try again.';
+      onToast(msg, 'error');
+    } finally {
+      setInvitingStaff(false);
+    }
+  };
+
   const handleAddTech = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!techName.trim() || !techSpecialty.trim()) {
@@ -336,6 +408,52 @@ export function HostelSupervisorView({
       onToast(`Saved ${selectedDayInfo.fullName} mess menu.`);
     } catch {
       onToast('Could not save mess menu. Please try again.', 'error');
+    }
+  };
+
+  const handleExecuteDelete = async () => {
+    if (!pendingDelete) return;
+    setDeletingItem(true);
+    try {
+      if (pendingDelete.kind === 'issue') {
+        await onDeleteRepairIssue(pendingDelete.id);
+        if (inspectorMode?.kind === 'issue' && activeIssue?.id === pendingDelete.id) {
+          setInspectorMode(null);
+        }
+        onToast(`Deleted issue ${pendingDelete.id}.`);
+      } else if (pendingDelete.kind === 'leave') {
+        await onDeleteLeaveRequest(pendingDelete.id);
+        if (
+          inspectorMode?.kind === 'leave' &&
+          inspectorMode.leaveId === pendingDelete.id
+        ) {
+          setInspectorMode(null);
+        }
+        onToast(`Deleted leave request ${pendingDelete.id}.`);
+      } else if (pendingDelete.kind === 'resident') {
+        await onDeleteUserRecord(pendingDelete.uid);
+        if (
+          inspectorMode?.kind === 'resident' &&
+          inspectorMode.uid === pendingDelete.uid
+        ) {
+          setInspectorMode(null);
+        }
+        onToast(`Removed account ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'staffInvite') {
+        await onDeleteStaffInvite(pendingDelete.id);
+        onToast(`Removed authorization for ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'tech') {
+        await onDeleteTechnician(pendingDelete.id);
+        onToast(`Removed ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'circular') {
+        await onDeleteCircular(pendingDelete.id);
+        onToast(`Removed ${pendingDelete.label}.`);
+      }
+      setPendingDelete(null);
+    } catch {
+      onToast('Could not delete item. Please try again.', 'error');
+    } finally {
+      setDeletingItem(false);
     }
   };
 
@@ -577,20 +695,21 @@ export function HostelSupervisorView({
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] border-collapse text-left">
+                  <table className="w-full min-w-[600px] border-collapse text-left">
                     <thead>
                       <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
                         <th className="px-5 py-2.5">Issue</th>
                         <th className="px-4 py-2.5">Location</th>
                         <th className="px-4 py-2.5">Status</th>
-                        <th className="px-5 py-2.5">Next step</th>
+                        <th className="px-4 py-2.5">Next step</th>
+                        <th className="px-5 py-2.5 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-[13.5px]">
                       {filteredIssues.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={4}
+                            colSpan={5}
                             className="px-5 py-8 text-center text-[13px] text-slate-500"
                           >
                             No repair issues reported yet.
@@ -618,8 +737,28 @@ export function HostelSupervisorView({
                               <td className="px-4 py-3.5">
                                 <StatusPill status={issue.status} />
                               </td>
-                              <td className="px-5 py-3.5 text-slate-600">
+                              <td className="px-4 py-3.5 text-slate-600">
                                 {issue.nextStep}
+                              </td>
+                              <td
+                                className="px-5 py-3.5 text-right"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={`Delete issue ${issue.id}`}
+                                  onClick={() =>
+                                    setPendingDelete({
+                                      kind: 'issue',
+                                      id: issue.id,
+                                      title: issue.title,
+                                      label: `${issue.id} • ${issue.title}`,
+                                    })
+                                  }
+                                  className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
                               </td>
                             </tr>
                           );
@@ -691,41 +830,93 @@ export function HostelSupervisorView({
                           </td>
                         </tr>
                       ) : (
-                        visibleRecords.map((rec) => (
-                          <tr key={rec.key} className="hover:bg-slate-50/80">
-                            <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
-                              {rec.id}
-                            </td>
-                            <td className="px-4 py-3.5 text-slate-600">{rec.type}</td>
-                            <td className="px-4 py-3.5 text-slate-600">{rec.detail}</td>
-                            <td className="px-5 py-3.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (rec.type === 'Repair') {
-                                    const match = repairs.find((r) => r.id === rec.id);
-                                    if (match) handleSelectIssue(match);
-                                  } else if (rec.type === 'Resident') {
-                                    const matchUser = users.find(
-                                      (u) => `user-${u.uid}` === rec.key,
-                                    );
-                                    if (matchUser) {
-                                      setInspectorMode({
-                                        kind: 'resident',
-                                        uid: matchUser.uid,
-                                      });
-                                    }
-                                  } else if (rec.type === 'Leave') {
-                                    setInspectorMode({ kind: 'leave', leaveId: rec.id });
-                                  }
-                                }}
-                                className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
-                              >
-                                {rec.action}
-                              </button>
-                            </td>
-                          </tr>
-                        ))
+                        visibleRecords.map((rec) => {
+                          const matchUser =
+                            rec.type === 'Resident'
+                              ? users.find((u) => `user-${u.uid}` === rec.key) ?? null
+                              : null;
+                          const matchLeave =
+                            rec.type === 'Leave'
+                              ? leaveRequests.find((l) => l.id === rec.id) ?? null
+                              : null;
+                          const matchRepair =
+                            rec.type === 'Repair'
+                              ? repairs.find((r) => r.id === rec.id) ?? null
+                              : null;
+                          const canDelete =
+                            rec.type === 'Resident'
+                              ? Boolean(matchUser && matchUser.uid !== profile.uid)
+                              : rec.type === 'Leave'
+                                ? Boolean(matchLeave)
+                                : Boolean(matchRepair);
+
+                          return (
+                            <tr key={rec.key} className="hover:bg-slate-50/80">
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
+                                {rec.id}
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-600">{rec.type}</td>
+                              <td className="px-4 py-3.5 text-slate-600">{rec.detail}</td>
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (matchRepair) {
+                                        handleSelectIssue(matchRepair);
+                                      } else if (matchUser) {
+                                        setInspectorMode({
+                                          kind: 'resident',
+                                          uid: matchUser.uid,
+                                        });
+                                      } else if (matchLeave) {
+                                        setInspectorMode({
+                                          kind: 'leave',
+                                          leaveId: matchLeave.id,
+                                        });
+                                      }
+                                    }}
+                                    className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  >
+                                    {rec.action}
+                                  </button>
+                                  {canDelete && (
+                                    <button
+                                      type="button"
+                                      aria-label={`Delete ${rec.type.toLowerCase()} ${rec.id}`}
+                                      onClick={() => {
+                                        if (matchUser) {
+                                          setPendingDelete({
+                                            kind: 'resident',
+                                            uid: matchUser.uid,
+                                            role: matchUser.role,
+                                            label: matchUser.name,
+                                          });
+                                        } else if (matchLeave) {
+                                          setPendingDelete({
+                                            kind: 'leave',
+                                            id: matchLeave.id,
+                                            label: `${matchLeave.id} • ${matchLeave.studentName}`,
+                                          });
+                                        } else if (matchRepair) {
+                                          setPendingDelete({
+                                            kind: 'issue',
+                                            id: matchRepair.id,
+                                            title: matchRepair.title,
+                                            label: `${matchRepair.id} • ${matchRepair.title}`,
+                                          });
+                                        }
+                                      }}
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -735,30 +926,13 @@ export function HostelSupervisorView({
 
             {section === 'mess' && (
               <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-[17px] font-bold text-[#0F172A]">
-                      Weekly mess menu editor
-                    </h2>
-                    <p className="mt-0.5 text-[12.5px] text-slate-500">
-                      Separate items with commas. Saved menus sync live to all students.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await onResetMyMessTokens();
-                        onToast('Refreshed your meal tokens for today.');
-                      } catch {
-                        onToast('Could not refresh meal tokens.', 'error');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Refresh my tokens</span>
-                  </button>
+                <div>
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Weekly mess menu editor
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Separate items with commas. Saved menus sync live to all students.
+                  </p>
                 </div>
 
                 <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 p-1">
@@ -873,14 +1047,13 @@ export function HostelSupervisorView({
                         <button
                           type="button"
                           aria-label={`Delete ${c.title}`}
-                          onClick={async () => {
-                            try {
-                              await onDeleteCircular(c.id);
-                              onToast(`Removed ${c.title}.`);
-                            } catch {
-                              onToast('Could not remove circular.', 'error');
-                            }
-                          }}
+                          onClick={() =>
+                            setPendingDelete({
+                              kind: 'circular',
+                              id: c.id,
+                              label: c.title,
+                            })
+                          }
                           className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -894,6 +1067,151 @@ export function HostelSupervisorView({
 
             {section === 'team' && (
               <div className="space-y-6">
+                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Add Resident Tutor / Hostel Supervisor
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Pre-authorize a <span className="font-medium">{ALLOWED_EMAIL_DOMAIN}</span>{' '}
+                    email so they sign directly into their staff portal, or update an
+                    existing member immediately.
+                  </p>
+
+                  <form
+                    onSubmit={handleInviteStaff}
+                    className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                  >
+                    <input
+                      type="email"
+                      required
+                      value={staffEmail}
+                      onChange={(e) => setStaffEmail(e.target.value)}
+                      placeholder={`Staff email (*${ALLOWED_EMAIL_DOMAIN})`}
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={staffName}
+                      onChange={(e) => setStaffName(e.target.value)}
+                      placeholder="Full name"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={32}
+                      value={staffId}
+                      onChange={(e) => setStaffId(e.target.value)}
+                      placeholder="Staff ID (e.g., RT-104)"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                    <div className="relative">
+                      <select
+                        aria-label="Staff role"
+                        value={staffRole}
+                        onChange={(e) =>
+                          setStaffRole(e.target.value as 'tutor' | 'supervisor')
+                        }
+                        className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-[13px] font-medium text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        <option value="tutor">Resident Tutor</option>
+                        <option value="supervisor">Hostel Supervisor</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={staffDept}
+                      onChange={(e) => setStaffDept(e.target.value)}
+                      placeholder="Department (e.g., Hostel Admin)"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="tel"
+                        maxLength={24}
+                        value={staffPhone}
+                        onChange={(e) => setStaffPhone(e.target.value)}
+                        placeholder="Phone (optional)"
+                        className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                      />
+                      <button
+                        type="submit"
+                        disabled={invitingStaff}
+                        className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap disabled:opacity-60 cursor-pointer"
+                      >
+                        {invitingStaff ? 'Saving...' : 'Authorize'}
+                      </button>
+                    </div>
+                  </form>
+
+                  {staffInvites.length > 0 && (
+                    <div className="mt-4 overflow-x-auto border-t border-slate-100 pt-3">
+                      <table className="w-full min-w-[540px] border-collapse text-left">
+                        <thead>
+                          <tr className="text-[11.5px] font-semibold text-slate-500">
+                            <th className="py-2 pr-4">Staff member</th>
+                            <th className="px-3 py-2">Staff ID &amp; Dept</th>
+                            <th className="px-3 py-2">Role</th>
+                            <th className="px-3 py-2">Status</th>
+                            <th className="py-2 pl-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-[13px]">
+                          {staffInvites.map((inv) => {
+                            const signedIn = users.some(
+                              (u) =>
+                                u.email.trim().toLowerCase() ===
+                                inv.email.trim().toLowerCase(),
+                            );
+                            return (
+                              <tr key={inv.id} className="hover:bg-slate-50/60">
+                                <td className="py-2.5 pr-4">
+                                  <p className="font-semibold text-[#0F172A]">{inv.name}</p>
+                                  <p className="text-[12px] text-slate-500">{inv.email}</p>
+                                </td>
+                                <td className="px-3 py-2.5 text-slate-600 tabular-nums">
+                                  {inv.staffId} • {inv.department}
+                                </td>
+                                <td className="px-3 py-2.5 font-medium text-[#0F172A]">
+                                  {inv.role === 'tutor'
+                                    ? 'Resident Tutor'
+                                    : 'Hostel Supervisor'}
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <StatusPill
+                                    status={signedIn ? 'Approved' : 'Scheduled'}
+                                    label={signedIn ? 'Active' : 'Invited'}
+                                  />
+                                </td>
+                                <td className="py-2.5 pl-3 text-right">
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove authorization for ${inv.name}`}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'staffInvite',
+                                        id: inv.id,
+                                        label: inv.name,
+                                      })
+                                    }
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                   <div className="px-5 py-4">
                     <h2 className="text-[17px] font-bold text-[#0F172A]">
@@ -910,14 +1228,15 @@ export function HostelSupervisorView({
                         <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
                           <th className="px-5 py-2.5">Name &amp; email</th>
                           <th className="px-4 py-2.5">ID / Unit</th>
-                          <th className="px-5 py-2.5">Role</th>
+                          <th className="px-4 py-2.5">Role</th>
+                          <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-[13.5px]">
                         {users.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={3}
+                              colSpan={4}
                               className="px-5 py-8 text-center text-[13px] text-slate-500"
                             >
                               No registered users yet.
@@ -935,7 +1254,7 @@ export function HostelSupervisorView({
                                   ? `${u.collegeId} • ${u.block}-${u.room}`
                                   : `${u.collegeId} • ${u.department}`}
                               </td>
-                              <td className="px-5 py-3">
+                              <td className="px-4 py-3">
                                 <select
                                   aria-label={`Role for ${u.name}`}
                                   value={u.role}
@@ -954,6 +1273,29 @@ export function HostelSupervisorView({
                                   <option value="tutor">Resident Tutor</option>
                                   <option value="supervisor">Hostel Supervisor</option>
                                 </select>
+                              </td>
+                              <td className="px-5 py-3 text-right">
+                                {u.uid !== profile.uid ? (
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete account ${u.name}`}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'resident',
+                                        uid: u.uid,
+                                        role: u.role,
+                                        label: u.name,
+                                      })
+                                    }
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                ) : (
+                                  <span className="text-[11.5px] font-medium text-slate-400">
+                                    You
+                                  </span>
+                                )}
                               </td>
                             </tr>
                           ))
@@ -1037,14 +1379,13 @@ export function HostelSupervisorView({
                           <button
                             type="button"
                             aria-label={`Remove ${t.name}`}
-                            onClick={async () => {
-                              try {
-                                await onDeleteTechnician(t.id);
-                                onToast(`Removed ${t.name}.`);
-                              } catch {
-                                onToast('Could not remove technician.', 'error');
-                              }
-                            }}
+                            onClick={() =>
+                              setPendingDelete({
+                                kind: 'tech',
+                                id: t.id,
+                                label: t.name,
+                              })
+                            }
                             className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -1241,20 +1582,18 @@ export function HostelSupervisorView({
             {editingUser.uid !== profile.uid && (
               <button
                 type="button"
-                onClick={async () => {
-                  const targetUid = editingUser.uid;
-                  const label = editingUser.name;
-                  try {
-                    await onDeleteUserRecord(targetUid);
-                    setInspectorMode(null);
-                    onToast(`Removed account ${label}.`);
-                  } catch {
-                    onToast('Could not remove account.', 'error');
-                  }
-                }}
-                className="w-full rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+                onClick={() =>
+                  setPendingDelete({
+                    kind: 'resident',
+                    uid: editingUser.uid,
+                    role: editingUser.role,
+                    label: editingUser.name,
+                  })
+                }
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
               >
-                Remove account
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Remove account</span>
               </button>
             )}
           </form>
@@ -1327,6 +1666,20 @@ export function HostelSupervisorView({
                 {viewingLeave.tutorNote}
               </p>
             )}
+            <button
+              type="button"
+              onClick={() =>
+                setPendingDelete({
+                  kind: 'leave',
+                  id: viewingLeave.id,
+                  label: `${viewingLeave.id} • ${viewingLeave.studentName}`,
+                })
+              }
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete leave request</span>
+            </button>
           </div>
         )}
       </DetailModal>
@@ -1425,6 +1778,22 @@ export function HostelSupervisorView({
             >
               Save update
             </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setPendingDelete({
+                  kind: 'issue',
+                  id: activeIssue.id,
+                  title: activeIssue.title,
+                  label: `${activeIssue.id} • ${activeIssue.title}`,
+                })
+              }
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete issue</span>
+            </button>
           </form>
         )}
       </DetailModal>
@@ -1441,6 +1810,54 @@ export function HostelSupervisorView({
               : `Circular "${created.title}" published.`,
           );
         }}
+      />
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingDelete)}
+        title={
+          pendingDelete?.kind === 'issue'
+            ? 'Delete repair issue?'
+            : pendingDelete?.kind === 'leave'
+              ? 'Delete leave request?'
+              : pendingDelete?.kind === 'resident'
+                ? pendingDelete.role === 'student'
+                  ? 'Delete student account?'
+                  : 'Delete user account?'
+                : pendingDelete?.kind === 'staffInvite'
+                  ? 'Remove staff authorization?'
+                  : pendingDelete?.kind === 'tech'
+                    ? 'Delete technician?'
+                    : 'Delete circular?'
+        }
+        description={
+          pendingDelete?.kind === 'resident' && pendingDelete.role === 'student'
+            ? `This will permanently remove ${pendingDelete.label}'s account and hostel enrollment so they cannot log in until re-enrolled.`
+            : pendingDelete?.kind === 'resident'
+              ? `This will permanently remove ${pendingDelete.label}'s account from UniTel.`
+              : pendingDelete?.kind === 'staffInvite'
+                ? `This will remove pre-authorization for ${pendingDelete.label}. Signed-up staff accounts stay active until removed separately.`
+                : pendingDelete
+                  ? `This will permanently delete "${pendingDelete.label}". This action cannot be undone.`
+                  : ''
+        }
+        confirmLabel={
+          pendingDelete?.kind === 'resident'
+            ? 'Delete account'
+            : pendingDelete?.kind === 'staffInvite'
+              ? 'Remove invite'
+              : pendingDelete?.kind === 'tech'
+                ? 'Delete technician'
+                : pendingDelete?.kind === 'circular'
+                  ? 'Delete circular'
+                  : pendingDelete?.kind === 'leave'
+                    ? 'Delete leave'
+                    : 'Delete issue'
+        }
+        loading={deletingItem}
+        onCancel={() => {
+          if (!deletingItem) setPendingDelete(null);
+        }}
+        onConfirm={handleExecuteDelete}
       />
     </div>
   );

@@ -9,6 +9,7 @@ import { ProfileModal } from './components/shared/ProfileModal';
 import { ProfileSetupView } from './components/shared/ProfileSetupView';
 import { UniTelLogo } from './components/shared/UniTelLogo';
 import { HostelSupervisorView } from './components/staff/HostelSupervisorView';
+import { ManagementView } from './components/staff/ManagementView';
 import { ResidentTutorView } from './components/staff/ResidentTutorView';
 import { StudentAppShell } from './components/student/StudentAppShell';
 import { StudentHomeView } from './components/student/StudentHomeView';
@@ -16,7 +17,12 @@ import { StudentLeaveView } from './components/student/StudentLeaveView';
 import { StudentMessView } from './components/student/StudentMessView';
 import { StudentRepairsView } from './components/student/StudentRepairsView';
 import { useDemoStore } from './hooks/useDemoStore';
-import { useUniTelFirestore, type EnrolledStudentDraft, type ProfileDraft } from './hooks/useUniTelFirestore';
+import {
+  useUniTelFirestore,
+  type EnrolledStudentDraft,
+  type ProfileDraft,
+  type StaffInviteDraft,
+} from './hooks/useUniTelFirestore';
 import { isoFromToday } from './lib/dates';
 import {
   ADMIN_EMAIL,
@@ -25,6 +31,7 @@ import {
   isAllowedEmail,
 } from './lib/firebase';
 import type {
+  AuditLog,
   Circular,
   DayMessMenu,
   EnrolledStudent,
@@ -36,6 +43,7 @@ import type {
   RepairIssue,
   RepairStatus,
   Role,
+  StaffInvite,
   StudentTab,
   Technician,
   UserProfile,
@@ -47,7 +55,12 @@ const DEMO_ACTIVE_SESSION_KEY = 'unitel_demo_active';
 function readStoredRole(): Role {
   try {
     const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
-    if (saved === 'student' || saved === 'tutor' || saved === 'supervisor') {
+    if (
+      saved === 'student' ||
+      saved === 'tutor' ||
+      saved === 'supervisor' ||
+      saved === 'management'
+    ) {
       return saved;
     }
   } catch {
@@ -75,9 +88,11 @@ function canAccessPortal(
   isAdmin: boolean,
 ): boolean {
   if (isAdmin) return true;
+  if (actualRole === 'management') return true;
   if (requested === 'student') return true;
   if (requested === 'tutor') return actualRole === 'tutor' || actualRole === 'supervisor';
-  return actualRole === 'supervisor';
+  if (requested === 'supervisor') return actualRole === 'supervisor';
+  return false;
 }
 
 interface PortalViewData {
@@ -86,6 +101,8 @@ interface PortalViewData {
   clearDatabase?: () => Promise<number>;
   users: UserProfile[];
   enrolledStudents: EnrolledStudent[];
+  staffInvites: StaffInvite[];
+  auditLogs: AuditLog[];
   technicians: Technician[];
   leaveRequests: LeaveRequest[];
   repairs: RepairIssue[];
@@ -104,6 +121,8 @@ interface PortalViewData {
     updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
   ) => Promise<void>;
   deleteEnrolledStudent: (studentKey: string) => Promise<void>;
+  inviteStaffMember: (draft: StaffInviteDraft) => Promise<StaffInvite>;
+  deleteStaffInvite: (staffKey: string) => Promise<void>;
   addTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
   deleteTechnician: (techId: string) => Promise<void>;
   toggleAutoPause: () => Promise<void>;
@@ -123,6 +142,7 @@ interface PortalViewData {
     reason: string;
   }) => Promise<LeaveRequest>;
   withdrawLeaveRequest: (leaveId: string) => Promise<void>;
+  deleteLeaveRequest: (leaveId: string) => Promise<void>;
   markParentNotified: (leaveId: string) => Promise<void>;
   updateLeaveStage: (
     leaveId: string,
@@ -145,6 +165,7 @@ interface PortalViewData {
     repairId: string,
     updates: { status: RepairStatus; visitWindow: string; technician: string },
   ) => Promise<void>;
+  deleteRepairIssue: (repairId: string) => Promise<void>;
   addCircular: (
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
@@ -182,12 +203,16 @@ function useToast() {
 function PortalShell({
   selectedRole,
   data,
+  onChangePortal,
+  isDemoMode = false,
   onSignOut,
   notice,
   showToast,
 }: {
   selectedRole: Role;
   data: PortalViewData;
+  onChangePortal: (role: Role) => void;
+  isDemoMode?: boolean;
   onSignOut: () => void;
   notice: ToastState | null;
   showToast: (message: string, tone?: 'default' | 'error') => void;
@@ -198,6 +223,9 @@ function PortalShell({
   const [selectedCircular, setSelectedCircular] = useState<Circular | null>(null);
 
   const { profile } = data;
+  const canSwitchPortals = Boolean(data.isAdmin || profile.role === 'management');
+  const showLiveMgmtBar =
+    !isDemoMode && canSwitchPortals && selectedRole !== 'management';
   const today = isoFromToday(0);
   const activeLeave = data.leaveRequests.find(
     (l) =>
@@ -212,6 +240,41 @@ function PortalShell({
 
   return (
     <div className="min-h-full bg-[#F8FAFC] text-[#0F172A]">
+      {showLiveMgmtBar && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-[#0F172A] px-4 py-2 text-white sm:px-6">
+          <div className="flex items-center gap-2 text-[12px]">
+            <span className="rounded-md bg-white/15 px-2 py-0.5 font-semibold">
+              Management
+            </span>
+            <span className="hidden text-slate-300 sm:inline">
+              Viewing {selectedRole} portal
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {(
+              [
+                { id: 'management', label: 'Management Console' },
+                { id: 'student', label: 'Student' },
+                { id: 'tutor', label: 'Tutor' },
+                { id: 'supervisor', label: 'Supervisor' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChangePortal(item.id)}
+                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  selectedRole === item.id
+                    ? 'bg-white text-[#0F172A]'
+                    : 'text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {selectedRole === 'student' && (
         <StudentAppShell
           activeTab={studentTab}
@@ -284,7 +347,9 @@ function PortalShell({
             onDeleteEnrolledStudent={data.deleteEnrolledStudent}
             onMarkParentNotified={data.markParentNotified}
             onUpdateLeaveStage={data.updateLeaveStage}
+            onDeleteLeaveRequest={data.deleteLeaveRequest}
             onUpdateRepairIssue={data.updateRepairIssue}
+            onDeleteRepairIssue={data.deleteRepairIssue}
             onAddCircular={data.addCircular}
             onDeleteCircular={data.deleteCircular}
             onOpenProfile={() => setProfileOpen(true)}
@@ -309,20 +374,71 @@ function PortalShell({
           <HostelSupervisorView
             profile={profile}
             users={data.users}
+            staffInvites={data.staffInvites}
             technicians={data.technicians}
             leaveRequests={data.leaveRequests}
             repairs={data.repairs}
             weeklyMenu={data.weeklyMenu}
             circulars={data.circulars}
             onUpdateRepairIssue={data.updateRepairIssue}
+            onDeleteRepairIssue={data.deleteRepairIssue}
+            onDeleteLeaveRequest={data.deleteLeaveRequest}
+            onUpdateUserRecord={data.updateUserRecord}
+            onDeleteUserRecord={data.deleteUserRecord}
+            onInviteStaffMember={data.inviteStaffMember}
+            onDeleteStaffInvite={data.deleteStaffInvite}
+            onAddTechnician={data.addTechnician}
+            onDeleteTechnician={data.deleteTechnician}
+            onUpdateDayMenu={data.updateDayMenu}
+            onAddCircular={data.addCircular}
+            onDeleteCircular={data.deleteCircular}
+            onOpenProfile={() => setProfileOpen(true)}
+            onSignOut={onSignOut}
+            onToast={showToast}
+          />
+          {notice && (
+            <div
+              role="status"
+              className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
+                notice.tone === 'error' ? 'bg-[#BE123C]' : 'bg-[#0F172A]'
+              }`}
+            >
+              {notice.message}
+            </div>
+          )}
+        </>
+      )}
+
+      {selectedRole === 'management' && (
+        <>
+          <ManagementView
+            profile={profile}
+            users={data.users}
+            enrolledStudents={data.enrolledStudents}
+            staffInvites={data.staffInvites}
+            auditLogs={data.auditLogs}
+            technicians={data.technicians}
+            leaveRequests={data.leaveRequests}
+            repairs={data.repairs}
+            weeklyMenu={data.weeklyMenu}
+            circulars={data.circulars}
+            onEnrollStudent={data.enrollStudent}
+            onUpdateEnrolledStudent={data.updateEnrolledStudent}
+            onDeleteEnrolledStudent={data.deleteEnrolledStudent}
+            onInviteStaffMember={data.inviteStaffMember}
+            onDeleteStaffInvite={data.deleteStaffInvite}
             onUpdateUserRecord={data.updateUserRecord}
             onDeleteUserRecord={data.deleteUserRecord}
             onAddTechnician={data.addTechnician}
             onDeleteTechnician={data.deleteTechnician}
+            onUpdateLeaveStage={data.updateLeaveStage}
+            onDeleteLeaveRequest={data.deleteLeaveRequest}
+            onUpdateRepairIssue={data.updateRepairIssue}
+            onDeleteRepairIssue={data.deleteRepairIssue}
             onUpdateDayMenu={data.updateDayMenu}
-            onResetMyMessTokens={data.resetMyMessTokens}
             onAddCircular={data.addCircular}
             onDeleteCircular={data.deleteCircular}
+            onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
             onOpenProfile={() => setProfileOpen(true)}
             onSignOut={onSignOut}
             onToast={showToast}
@@ -412,9 +528,10 @@ function UniTelWorkspace({
           </h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
             Your email (<span className="font-semibold text-[#0F172A]">{user.email}</span>)
-            has not been added to the hostel roster yet. Only students enrolled by a{' '}
-            <span className="font-semibold">Resident Tutor</span> can sign in through the
-            Student portal.
+            has not been added to the hostel roster yet. Students must be enrolled by a{' '}
+            <span className="font-semibold">Resident Tutor</span>, and staff must be added
+            under <span className="font-semibold">Users &amp; Techs</span> by the Hostel
+            Supervisor or Admin.
           </p>
           <button
             type="button"
@@ -449,8 +566,15 @@ function UniTelWorkspace({
   }
 
   if (!canAccessPortal(selectedRole, db.profile.role, db.isAdmin)) {
+    const fallbackRole: Role = db.isAdmin ? 'management' : db.profile.role;
     const fallbackLabel =
-      db.profile.role === 'tutor' ? 'Open Resident Tutor portal' : 'Open Student portal';
+      fallbackRole === 'management'
+        ? 'Open Management portal'
+        : fallbackRole === 'supervisor'
+          ? 'Open Hostel Supervisor portal'
+          : fallbackRole === 'tutor'
+            ? 'Open Resident Tutor portal'
+            : 'Open Student portal';
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
         <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 bg-white p-7 text-center shadow-xs">
@@ -458,17 +582,19 @@ function UniTelWorkspace({
             <ShieldAlert className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-[20px] font-bold text-[#0F172A]">
-            Staff access required
+            {selectedRole === 'management'
+              ? 'Management access required'
+              : 'Staff access required'}
           </h1>
           <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
             Your account (<span className="font-semibold">{db.profile.email}</span>) is
-            currently registered as <span className="font-semibold capitalize">{db.profile.role}</span>.
-            Ask the Hostel Supervisor or Admin ({ADMIN_EMAIL}) to assign staff access
-            under <span className="font-semibold">Users &amp; Techs</span>.
+            currently registered as{' '}
+            <span className="font-semibold capitalize">{db.profile.role}</span>. Ask
+            Management ({ADMIN_EMAIL}) to assign staff access.
           </p>
           <button
             type="button"
-            onClick={() => onChangePortal(db.profile!.role)}
+            onClick={() => onChangePortal(fallbackRole)}
             className="mt-6 w-full rounded-xl bg-[#0F172A] py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
           >
             {fallbackLabel}
@@ -489,6 +615,7 @@ function UniTelWorkspace({
     <PortalShell
       selectedRole={selectedRole}
       data={{ ...db, profile: db.profile }}
+      onChangePortal={onChangePortal}
       onSignOut={handleSignOut}
       notice={notice}
       showToast={showToast}
@@ -500,6 +627,7 @@ const DEMO_PORTAL_TABS: { id: Role; label: string; shortLabel: string }[] = [
   { id: 'student', label: 'Student', shortLabel: 'Student' },
   { id: 'tutor', label: 'Resident Tutor', shortLabel: 'Tutor' },
   { id: 'supervisor', label: 'Hostel Supervisor', shortLabel: 'Supervisor' },
+  { id: 'management', label: 'Management', shortLabel: 'Mgmt' },
 ];
 
 function DemoWorkspace({
@@ -576,6 +704,8 @@ function DemoWorkspace({
         <PortalShell
           selectedRole={selectedRole}
           data={demo}
+          onChangePortal={onChangePortal}
+          isDemoMode
           onSignOut={onExitDemo}
           notice={notice}
           showToast={showToast}

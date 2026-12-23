@@ -47,12 +47,16 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
+    function isManagement() {
+      return isVerifiedUser() && (isAdmin() || (hasUserDoc() && getUserRole() == 'management'));
+    }
+
     function isTutor() {
-      return isVerifiedUser() && (isAdmin() || (hasUserDoc() && getUserRole() == 'tutor'));
+      return isVerifiedUser() && (isManagement() || (hasUserDoc() && getUserRole() == 'tutor'));
     }
 
     function isSupervisor() {
-      return isVerifiedUser() && (isAdmin() || (hasUserDoc() && getUserRole() == 'supervisor'));
+      return isVerifiedUser() && (isManagement() || (hasUserDoc() && getUserRole() == 'supervisor'));
     }
 
     function isStaff() {
@@ -86,7 +90,7 @@ service cloud.firestore {
         isValidId(data.collegeId) &&
         isOptionalString(data, 'registerNo', 32) &&
         isValidString(data.name, 1, 80) &&
-        (data.role in ['student', 'tutor', 'supervisor']) &&
+        (data.role in ['student', 'tutor', 'supervisor', 'management']) &&
         (data.block in ['A1', 'A2', 'A3', 'B1']) &&
         (data.floor is number && data.floor >= 0 && data.floor <= 10) &&
         isValidString(data.room, 1, 20) &&
@@ -124,6 +128,24 @@ service cloud.firestore {
         isValidId(data.enrolledByUid) &&
         isValidString(data.enrolledByName, 1, 80) &&
         isIsoDate(data.enrolledOn) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'staffId', 'role', 'department', 'phone', 'invitedByUid', 'invitedByName', 'invitedOn', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'email', 'name', 'staffId', 'role', 'department', 'phone', 'invitedByUid', 'invitedByName', 'invitedOn', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.email, 5, 160) &&
+        data.email.matches('^[^@\\s]+@psgitech\\.ac\\.in$') &&
+        isValidString(data.name, 1, 80) &&
+        isValidId(data.staffId) &&
+        (data.role in ['tutor', 'supervisor']) &&
+        isValidString(data.department, 1, 80) &&
+        isValidString(data.phone, 0, 24) &&
+        isValidId(data.invitedByUid) &&
+        isValidString(data.invitedByName, 1, 80) &&
+        isIsoDate(data.invitedOn) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -231,6 +253,23 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorName', 'actorEmail', 'actorRole', 'category', 'action', 'summary', 'date', 'timestampLabel', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorUid', 'actorName', 'actorEmail', 'actorRole', 'category', 'action', 'summary', 'targetLabel', 'date', 'timestampLabel', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.actorUid) &&
+        isValidString(data.actorName, 1, 80) &&
+        isValidString(data.actorEmail, 5, 160) &&
+        (data.actorRole in ['student', 'tutor', 'supervisor', 'management']) &&
+        (data.category in ['directory', 'leave', 'repairs', 'mess', 'circulars', 'system']) &&
+        isValidString(data.action, 1, 64) &&
+        isValidString(data.summary, 1, 240) &&
+        isOptionalString(data, 'targetLabel', 120) &&
+        isIsoDate(data.date) &&
+        isValidString(data.timestampLabel, 1, 32) &&
+        data.createdAt is timestamp;
+    }
+
     function myEnrolledKey() {
       return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
     }
@@ -250,7 +289,12 @@ service cloud.firestore {
         incoming().email.lower() == request.auth.token.email.lower() &&
         (
           isAdmin() ||
-          (incoming().role == 'student' && exists(/databases/$(database)/documents/enrolledStudents/$(myEnrolledKey())))
+          (incoming().role == 'student' && exists(/databases/$(database)/documents/enrolledStudents/$(myEnrolledKey()))) ||
+          (
+            (incoming().role in ['tutor', 'supervisor']) &&
+            exists(/databases/$(database)/documents/staffInvites/$(myEnrolledKey())) &&
+            get(/databases/$(database)/documents/staffInvites/$(myEnrolledKey())).data.role == incoming().role
+          )
         ) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -278,20 +322,38 @@ service cloud.firestore {
             )
           ) ||
           (
-            isStaff() &&
+            isSupervisor() &&
+            (isAdmin() || (existing().role != 'management' && incoming().role != 'management')) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'collegeId', 'registerNo', 'name', 'role', 'block', 'floor', 'room',
+              'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
+              'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'updatedAt'
+            ])
+          ) ||
+          (
+            isTutor() &&
+            existing().role == 'student' &&
+            incoming().role == 'student' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'collegeId', 'registerNo', 'name', 'block', 'floor', 'room',
               'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
               'year', 'phone', 'parentName', 'parentPhone', 'updatedAt'
             ])
           )
         );
 
-      allow delete: if isSupervisor() && isValidId(uid) && uid != request.auth.uid;
+      allow delete: if isVerifiedUser() &&
+        isValidId(uid) &&
+        uid != request.auth.uid &&
+        existing().role != 'management' &&
+        (
+          isSupervisor() ||
+          (isStaff() && existing().role == 'student')
+        );
     }
 
     // ------------------------------------------------------------------
-    // Enrolled Students Roster (Only Resident Tutors can add new students)
+    // Enrolled Students Roster
     // ------------------------------------------------------------------
     match /enrolledStudents/{studentKey} {
       allow get: if isVerifiedUser() && isValidId(studentKey) && (
@@ -299,7 +361,7 @@ service cloud.firestore {
       );
       allow list: if isStaff();
 
-      allow create: if isTutor() &&
+      allow create: if isStaff() &&
         isValidId(studentKey) &&
         isValidEnrolledStudent(incoming()) &&
         incoming().id == studentKey &&
@@ -320,6 +382,35 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
+    // Pre-authorized Staff Roster (Resident Tutors & Hostel Supervisors)
+    // ------------------------------------------------------------------
+    match /staffInvites/{staffKey} {
+      allow get: if isVerifiedUser() && isValidId(staffKey) && (
+        isSupervisor() || staffKey == myEnrolledKey()
+      );
+      allow list: if isSupervisor();
+
+      allow create: if isSupervisor() &&
+        isValidId(staffKey) &&
+        isValidStaffInvite(incoming()) &&
+        incoming().id == staffKey &&
+        incoming().invitedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSupervisor() &&
+        isValidId(staffKey) &&
+        isValidStaffInvite(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().email == existing().email &&
+        incoming().invitedByUid == existing().invitedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isSupervisor() && isValidId(staffKey);
+    }
+
+    // ------------------------------------------------------------------
     // Shared Leave Requests
     // ------------------------------------------------------------------
     match /leaves/{leaveId} {
@@ -335,6 +426,7 @@ service cloud.firestore {
         isValidLeave(incoming()) &&
         incoming().id == leaveId &&
         incoming().studentUid == request.auth.uid &&
+        incoming().fromDate <= incoming().returnDate &&
         (incoming().stage in ['Parent approval', 'Tutor review']) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
@@ -358,7 +450,7 @@ service cloud.firestore {
         );
 
       allow delete: if isVerifiedUser() && isValidId(leaveId) && (
-        isSupervisor() ||
+        isStaff() ||
         (existing().studentUid == request.auth.uid && existing().stage in ['Submitted', 'Parent approval', 'Tutor review'])
       );
     }
@@ -400,7 +492,10 @@ service cloud.firestore {
           ) ||
           (
             existing().isShared == true &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'upvotedBy', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'upvotedBy', 'updatedAt']) &&
+            incoming().upvotes == incoming().upvotedBy.size() &&
+            incoming().upvotedBy.size() <= existing().upvotedBy.size() + 1 &&
+            incoming().upvotedBy.size() + 1 >= existing().upvotedBy.size()
           ) ||
           (
             existing().reportedByUid == request.auth.uid &&
@@ -410,7 +505,7 @@ service cloud.firestore {
         );
 
       allow delete: if isVerifiedUser() && isValidId(repairId) && (
-        isSupervisor() ||
+        isStaff() ||
         (existing().reportedByUid == request.auth.uid && existing().status == 'Open')
       );
     }
@@ -501,6 +596,26 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow delete: if isSupervisor() && isValidId(techId);
+    }
+
+    // ------------------------------------------------------------------
+    // Immutable Activity & Audit Trail (Readable by Management)
+    // ------------------------------------------------------------------
+    match /auditLogs/{logId} {
+      allow get: if isManagement() && isValidId(logId);
+      allow list: if isManagement();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().actorEmail.lower() == request.auth.token.email.lower() &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isManagement() && isValidId(logId);
     }
   }
 }

@@ -1,10 +1,39 @@
-export type Role = 'student' | 'tutor' | 'supervisor';
+export type Role = 'student' | 'tutor' | 'supervisor' | 'management';
 
 export type StudentTab = 'home' | 'leave' | 'mess' | 'repairs';
 
 export type TutorSection = 'leave' | 'students' | 'complaints' | 'circulars';
 
 export type SupervisorSection = 'issues' | 'records' | 'mess' | 'circulars' | 'team';
+
+export type ManagementSection =
+  | 'overview'
+  | 'activity'
+  | 'people'
+  | 'operations'
+  | 'circulars';
+
+export type AuditCategory =
+  | 'directory'
+  | 'leave'
+  | 'repairs'
+  | 'mess'
+  | 'circulars'
+  | 'system';
+
+export interface AuditLog {
+  id: string;
+  actorUid: string;
+  actorName: string;
+  actorEmail: string;
+  actorRole: Role;
+  category: AuditCategory;
+  action: string;
+  summary: string;
+  targetLabel?: string;
+  date: string; // ISO yyyy-mm-dd
+  timestampLabel: string; // e.g. 2026-12-23 09:27
+}
 
 export type BlockName = 'A1' | 'A2' | 'A3' | 'B1';
 
@@ -56,6 +85,19 @@ export interface EnrolledStudent {
   enrolledByUid: string;
   enrolledByName: string;
   enrolledOn: string; // ISO yyyy-mm-dd
+}
+
+export interface StaffInvite {
+  id: string; // deterministic slug from lowercase email
+  email: string;
+  name: string;
+  staffId: string;
+  role: 'tutor' | 'supervisor';
+  department: string;
+  phone: string;
+  invitedByUid: string;
+  invitedByName: string;
+  invitedOn: string; // ISO yyyy-mm-dd
 }
 
 export interface UserProfile {

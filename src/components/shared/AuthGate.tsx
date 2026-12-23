@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GraduationCap, Play, ShieldCheck, UserCheck } from 'lucide-react';
+import { GraduationCap, Play, Shield, ShieldCheck, UserCheck } from 'lucide-react';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import {
   ALLOWED_EMAIL_DOMAIN,
@@ -41,6 +41,12 @@ const PORTALS: {
     label: 'Hostel Supervisor',
     subtitle: 'Manage repairs, resident records, mess menu & outages',
     icon: ShieldCheck,
+  },
+  {
+    id: 'management',
+    label: 'Management',
+    subtitle: 'Add students & staff, view live activity logs & export reports',
+    icon: Shield,
   },
 ];
 

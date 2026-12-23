@@ -189,9 +189,16 @@ export function ProfileModal({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 id="edit-profile-title" className="text-[18px] font-bold text-[#0F172A]">
-              Staff profile
+              {isAdmin || profile.role === 'management'
+                ? 'Management profile'
+                : profile.role === 'supervisor'
+                  ? 'Supervisor profile'
+                  : 'Resident tutor profile'}
             </h3>
-            <p className="text-[12px] text-slate-500">{profile.email}</p>
+            <p className="text-[12px] text-slate-500">
+              {profile.email}
+              {isAdmin ? ' • Management Admin' : ''}
+            </p>
           </div>
           <button
             type="button"

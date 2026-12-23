@@ -1,0 +1,2544 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  BarChart3,
+  ChevronDown,
+  Download,
+  LogOut,
+  Megaphone,
+  Plus,
+  Search,
+  Shield,
+  SlidersHorizontal,
+  Trash2,
+  UserCircle,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import type {
+  EnrolledStudentDraft,
+  StaffInviteDraft,
+} from '../../hooks/useUniTelFirestore';
+import { downloadCsv } from '../../lib/csv';
+import {
+  DAYS_OF_WEEK,
+  formatDateRange,
+  formatShortDate,
+  isoFromToday,
+} from '../../lib/dates';
+import { ALLOWED_EMAIL_DOMAIN, isAllowedEmail } from '../../lib/firebase';
+import {
+  BLOCK_OPTIONS,
+  BLOOD_GROUP_OPTIONS,
+  type AuditCategory,
+  type AuditLog,
+  type BlockName,
+  type Circular,
+  type DayMessMenu,
+  type EnrolledStudent,
+  type LeaveRequest,
+  type LeaveStage,
+  type ManagementSection,
+  type RepairIssue,
+  type RepairStatus,
+  type Role,
+  type StaffInvite,
+  type Technician,
+  type UserProfile,
+} from '../../types/unitel';
+import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
+import { DetailModal } from '../shared/DetailModal';
+import { PostCircularModal } from '../shared/PostCircularModal';
+import { StatusPill } from '../shared/StatusPill';
+import { UniTelLogo } from '../shared/UniTelLogo';
+import { EnrollStudentModal } from './EnrollStudentModal';
+
+interface ManagementViewProps {
+  profile: UserProfile;
+  users: UserProfile[];
+  enrolledStudents: EnrolledStudent[];
+  staffInvites: StaffInvite[];
+  auditLogs: AuditLog[];
+  technicians: Technician[];
+  leaveRequests: LeaveRequest[];
+  repairs: RepairIssue[];
+  weeklyMenu: DayMessMenu[];
+  circulars: Circular[];
+  onEnrollStudent: (draft: EnrolledStudentDraft) => Promise<EnrolledStudent>;
+  onUpdateEnrolledStudent: (
+    studentKey: string,
+    updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
+  ) => Promise<void>;
+  onDeleteEnrolledStudent: (studentKey: string) => Promise<void>;
+  onInviteStaffMember: (draft: StaffInviteDraft) => Promise<StaffInvite>;
+  onDeleteStaffInvite: (staffKey: string) => Promise<void>;
+  onUpdateUserRecord: (
+    targetUid: string,
+    updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
+  ) => Promise<void>;
+  onDeleteUserRecord: (targetUid: string) => Promise<void>;
+  onAddTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
+  onDeleteTechnician: (techId: string) => Promise<void>;
+  onUpdateLeaveStage: (
+    leaveId: string,
+    stage: LeaveStage,
+    tutorNote?: string,
+  ) => Promise<void>;
+  onDeleteLeaveRequest: (leaveId: string) => Promise<void>;
+  onUpdateRepairIssue: (
+    repairId: string,
+    updates: { status: RepairStatus; visitWindow: string; technician: string },
+  ) => Promise<void>;
+  onDeleteRepairIssue: (repairId: string) => Promise<void>;
+  onUpdateDayMenu: (
+    day: DayMessMenu['day'],
+    meals: Pick<DayMessMenu, 'breakfast' | 'lunch' | 'snacks' | 'dinner'>,
+  ) => Promise<void>;
+  onAddCircular: (
+    payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
+  ) => Promise<Circular>;
+  onDeleteCircular: (circularId: string) => Promise<void>;
+  onSwitchPortal?: (role: Role) => void;
+  onOpenProfile: () => void;
+  onSignOut: () => void;
+  onToast: (message: string, tone?: 'default' | 'error') => void;
+}
+
+type PendingDelete =
+  | { kind: 'enrolledStudent'; id: string; label: string }
+  | { kind: 'staffInvite'; id: string; label: string }
+  | { kind: 'userAccount'; uid: string; role: Role; label: string }
+  | { kind: 'tech'; id: string; label: string }
+  | { kind: 'leave'; id: string; label: string }
+  | { kind: 'issue'; id: string; label: string }
+  | { kind: 'circular'; id: string; label: string };
+
+type ModalTarget =
+  | { kind: 'student'; id: string }
+  | { kind: 'leave'; id: string }
+  | { kind: 'issue'; id: string };
+
+function roleDisplay(role: Role): string {
+  switch (role) {
+    case 'management':
+      return 'Management';
+    case 'supervisor':
+      return 'Hostel Supervisor';
+    case 'tutor':
+      return 'Resident Tutor';
+    default:
+      return 'Student';
+  }
+}
+
+export function ManagementView({
+  profile,
+  users,
+  enrolledStudents,
+  staffInvites,
+  auditLogs,
+  technicians,
+  leaveRequests,
+  repairs,
+  weeklyMenu,
+  circulars,
+  onEnrollStudent,
+  onUpdateEnrolledStudent,
+  onDeleteEnrolledStudent,
+  onInviteStaffMember,
+  onDeleteStaffInvite,
+  onUpdateUserRecord,
+  onDeleteUserRecord,
+  onAddTechnician,
+  onDeleteTechnician,
+  onUpdateLeaveStage,
+  onDeleteLeaveRequest,
+  onUpdateRepairIssue,
+  onDeleteRepairIssue,
+  onUpdateDayMenu,
+  onAddCircular,
+  onDeleteCircular,
+  onSwitchPortal,
+  onOpenProfile,
+  onSignOut,
+  onToast,
+}: ManagementViewProps) {
+  const [section, setSection] = useState<ManagementSection>('overview');
+  const [peopleFilter, setPeopleFilter] = useState<
+    'all' | 'students' | 'staff' | 'techs'
+  >('all');
+  const [opsTab, setOpsTab] = useState<'leaves' | 'repairs' | 'mess'>('leaves');
+
+  // Modals
+  const [enrollOpen, setEnrollOpen] = useState(false);
+  const [circularModalOpen, setCircularModalOpen] = useState(false);
+  const [modalTarget, setModalTarget] = useState<ModalTarget | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Filters
+  const [studentBlockFilter, setStudentBlockFilter] = useState<'All' | BlockName>('All');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [logRoleFilter, setLogRoleFilter] = useState<'All' | Role>('All');
+  const [logCategoryFilter, setLogCategoryFilter] = useState<'All' | AuditCategory>('All');
+  const [logSearch, setLogSearch] = useState('');
+  const [leaveFilter, setLeaveFilter] = useState<string>('All');
+  const [leaveSearch, setLeaveSearch] = useState('');
+  const [repairBlockFilter, setRepairBlockFilter] = useState<'All' | BlockName>('All');
+  const [repairStatusFilter, setRepairStatusFilter] = useState<'All' | RepairStatus>('All');
+
+  // Staff authorization form
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffName, setStaffName] = useState('');
+  const [staffId, setStaffId] = useState('');
+  const [staffRole, setStaffRole] = useState<'tutor' | 'supervisor'>('tutor');
+  const [staffDept, setStaffDept] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [savingStaff, setSavingStaff] = useState(false);
+
+  // Technician form
+  const [techName, setTechName] = useState('');
+  const [techSpecialty, setTechSpecialty] = useState('');
+  const [techPhone, setTechPhone] = useState('');
+
+  // Student bio edit modal state
+  const editingStudent =
+    modalTarget?.kind === 'student'
+      ? enrolledStudents.find((s) => s.id === modalTarget.id) ?? null
+      : null;
+  const [editName, setEditName] = useState('');
+  const [editRegNo, setEditRegNo] = useState('');
+  const [editDeptSec, setEditDeptSec] = useState('');
+  const [editAge, setEditAge] = useState('19');
+  const [editBlood, setEditBlood] = useState('O+');
+  const [editBlock, setEditBlock] = useState<BlockName>('A1');
+  const [editRoom, setEditRoom] = useState('');
+  const [editAddress, setEditAddress] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editParentName, setEditParentName] = useState('');
+  const [editParentPhone, setEditParentPhone] = useState('');
+  const [savingStudentEdit, setSavingStudentEdit] = useState(false);
+
+  useEffect(() => {
+    if (editingStudent) {
+      setEditName(editingStudent.name);
+      setEditRegNo(editingStudent.registerNo);
+      setEditDeptSec(editingStudent.deptAndSec);
+      setEditAge(String(editingStudent.age));
+      setEditBlood(editingStudent.bloodGroup);
+      setEditBlock(editingStudent.block);
+      setEditRoom(editingStudent.room);
+      setEditAddress(editingStudent.address);
+      setEditPhone(editingStudent.phone);
+      setEditParentName(editingStudent.parentName);
+      setEditParentPhone(editingStudent.parentPhone);
+    }
+  }, [editingStudent?.id]);
+
+  // Leave inspector modal state
+  const activeLeave =
+    modalTarget?.kind === 'leave'
+      ? leaveRequests.find((l) => l.id === modalTarget.id) ?? null
+      : null;
+  const [leaveNote, setLeaveNote] = useState('');
+  useEffect(() => {
+    if (activeLeave) {
+      setLeaveNote(activeLeave.tutorNote ?? '');
+    }
+  }, [activeLeave?.id]);
+
+  // Repair inspector modal state
+  const activeIssue =
+    modalTarget?.kind === 'issue'
+      ? repairs.find((r) => r.id === modalTarget.id) ?? null
+      : null;
+  const [issueStatus, setIssueStatus] = useState<RepairStatus>('Open');
+  const [issueTech, setIssueTech] = useState('Unassigned');
+  const [issueWindow, setIssueWindow] = useState('');
+  useEffect(() => {
+    if (activeIssue) {
+      setIssueStatus(activeIssue.status);
+      setIssueTech(activeIssue.technician ?? 'Unassigned');
+      setIssueWindow(activeIssue.visitWindow ?? '');
+    }
+  }, [activeIssue?.id, activeIssue?.status, activeIssue?.technician, activeIssue?.visitWindow]);
+
+  // Mess menu editor
+  const [editDay, setEditDay] = useState<DayMessMenu['day']>('Mon');
+  const currentMenuDay = weeklyMenu.find((m) => m.day === editDay) ?? null;
+  const selectedDayInfo =
+    DAYS_OF_WEEK.find((d) => d.day === editDay) ?? DAYS_OF_WEEK[0];
+  const [breakfastText, setBreakfastText] = useState('');
+  const [lunchText, setLunchText] = useState('');
+  const [snacksText, setSnacksText] = useState('');
+  const [dinnerText, setDinnerText] = useState('');
+
+  useEffect(() => {
+    setBreakfastText(currentMenuDay ? currentMenuDay.breakfast.join(', ') : '');
+    setLunchText(currentMenuDay ? currentMenuDay.lunch.join(', ') : '');
+    setSnacksText(currentMenuDay ? currentMenuDay.snacks.join(', ') : '');
+    setDinnerText(currentMenuDay ? currentMenuDay.dinner.join(', ') : '');
+  }, [
+    editDay,
+    currentMenuDay?.breakfast,
+    currentMenuDay?.lunch,
+    currentMenuDay?.snacks,
+    currentMenuDay?.dinner,
+  ]);
+
+  const today = isoFromToday(0);
+
+  // Analytics & Report derivations
+  const signedInEmails = useMemo(
+    () => new Set(users.map((u) => u.email.trim().toLowerCase())),
+    [users],
+  );
+
+  const awayTodayLeaves = useMemo(
+    () =>
+      leaveRequests.filter(
+        (l) =>
+          l.stage === 'Approved' && l.fromDate <= today && l.returnDate >= today,
+      ),
+    [leaveRequests, today],
+  );
+
+  const staffAccounts = useMemo(
+    () => users.filter((u) => u.role === 'tutor' || u.role === 'supervisor'),
+    [users],
+  );
+
+  const openRepairs = useMemo(
+    () => repairs.filter((r) => r.status !== 'Resolved'),
+    [repairs],
+  );
+  const resolvedRepairsCount = repairs.length - openRepairs.length;
+  const repairResolutionRate =
+    repairs.length > 0 ? Math.round((resolvedRepairsCount / repairs.length) * 100) : 0;
+
+  const blockStats = useMemo(() => {
+    return BLOCK_OPTIONS.map((block) => {
+      const enrolled = enrolledStudents.filter((s) => s.block === block).length;
+      const signedIn = users.filter(
+        (u) => u.role === 'student' && u.block === block,
+      ).length;
+      const openTickets = openRepairs.filter((r) => r.block === block).length;
+      return { block, enrolled, signedIn, openTickets };
+    });
+  }, [enrolledStudents, users, openRepairs]);
+
+  const maxBlockEnrolled = Math.max(1, ...blockStats.map((b) => b.enrolled));
+
+  const leavePipelineStats = useMemo(() => {
+    const stages: LeaveStage[] = [
+      'Parent approval',
+      'Tutor review',
+      'Warden',
+      'Approved',
+      'Declined',
+    ];
+    return stages.map((stage) => ({
+      stage,
+      count: leaveRequests.filter((l) => l.stage === stage).length,
+    }));
+  }, [leaveRequests]);
+
+  const repairCategoryStats = useMemo(() => {
+    const cats = ['Plumbing', 'Electrical', 'Carpentry', 'Other'] as const;
+    return cats.map((cat) => {
+      const total = repairs.filter((r) => r.category === cat).length;
+      const open = repairs.filter(
+        (r) => r.category === cat && r.status !== 'Resolved',
+      ).length;
+      return { category: cat, total, open };
+    });
+  }, [repairs]);
+
+  const techOptions = useMemo(() => {
+    const base = ['Unassigned'];
+    for (const t of technicians) {
+      base.push(`${t.name} (${t.specialty})`);
+    }
+    return base;
+  }, [technicians]);
+
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    return enrolledStudents.filter((s) => {
+      if (studentBlockFilter !== 'All' && s.block !== studentBlockFilter) return false;
+      if (!q) return true;
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        s.registerNo.toLowerCase().includes(q) ||
+        s.deptAndSec.toLowerCase().includes(q) ||
+        s.room.toLowerCase().includes(q)
+      );
+    });
+  }, [enrolledStudents, studentBlockFilter, studentSearch]);
+
+  const filteredLogs = useMemo(() => {
+    const q = logSearch.trim().toLowerCase();
+    return auditLogs.filter((log) => {
+      if (logRoleFilter !== 'All' && log.actorRole !== logRoleFilter) return false;
+      if (logCategoryFilter !== 'All' && log.category !== logCategoryFilter) return false;
+      if (!q) return true;
+      return (
+        log.actorName.toLowerCase().includes(q) ||
+        log.actorEmail.toLowerCase().includes(q) ||
+        log.action.toLowerCase().includes(q) ||
+        log.summary.toLowerCase().includes(q) ||
+        (log.targetLabel ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [auditLogs, logRoleFilter, logCategoryFilter, logSearch]);
+
+  const filteredLeaves = useMemo(() => {
+    const q = leaveSearch.trim().toLowerCase();
+    return leaveRequests.filter((l) => {
+      if (leaveFilter === 'Pending') {
+        if (l.stage === 'Approved' || l.stage === 'Declined') return false;
+      } else if (leaveFilter !== 'All' && l.stage !== leaveFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        l.id.toLowerCase().includes(q) ||
+        l.studentName.toLowerCase().includes(q) ||
+        l.studentId.toLowerCase().includes(q) ||
+        l.destination.toLowerCase().includes(q)
+      );
+    });
+  }, [leaveRequests, leaveFilter, leaveSearch]);
+
+  const filteredRepairs = useMemo(() => {
+    return repairs.filter((r) => {
+      if (repairBlockFilter !== 'All' && r.block !== repairBlockFilter) return false;
+      if (repairStatusFilter !== 'All' && r.status !== repairStatusFilter) return false;
+      return true;
+    });
+  }, [repairs, repairBlockFilter, repairStatusFilter]);
+
+  // CSV Exports
+  const exportStudentsCsv = () => {
+    downloadCsv(
+      `unitel-students-${today}.csv`,
+      [
+        'Register No',
+        'Name',
+        'Email',
+        'Dept & Sec',
+        'Age',
+        'Blood Group',
+        'Block',
+        'Room',
+        'Phone',
+        'Parent Name',
+        'Parent Phone',
+        'Address',
+        'Status',
+        'Enrolled By',
+        'Enrolled On',
+      ],
+      enrolledStudents.map((s) => [
+        s.registerNo,
+        s.name,
+        s.email,
+        s.deptAndSec,
+        s.age,
+        s.bloodGroup,
+        s.block,
+        s.room,
+        s.phone,
+        s.parentName,
+        s.parentPhone,
+        s.address,
+        signedInEmails.has(s.email.toLowerCase()) ? 'Active' : 'Pending login',
+        s.enrolledByName,
+        s.enrolledOn,
+      ]),
+    );
+    onToast(`Exported ${enrolledStudents.length} student records.`);
+  };
+
+  const exportLeavesCsv = () => {
+    downloadCsv(
+      `unitel-leaves-${today}.csv`,
+      [
+        'Leave ID',
+        'Student ID',
+        'Student Name',
+        'Room',
+        'From Date',
+        'Return Date',
+        'Destination',
+        'Reason',
+        'Stage',
+        'Parent Approved',
+        'Parent Phone',
+        'Tutor Note',
+        'Submitted On',
+      ],
+      leaveRequests.map((l) => [
+        l.id,
+        l.studentId,
+        l.studentName,
+        l.studentRoom,
+        l.fromDate,
+        l.returnDate,
+        l.destination,
+        l.reason,
+        l.stage,
+        l.parentApproved ? 'Yes' : 'No',
+        l.parentPhone ?? '',
+        l.tutorNote ?? '',
+        l.submittedOn,
+      ]),
+    );
+    onToast(`Exported ${leaveRequests.length} leave requests.`);
+  };
+
+  const exportRepairsCsv = () => {
+    downloadCsv(
+      `unitel-repairs-${today}.csv`,
+      [
+        'Ticket ID',
+        'Title',
+        'Category',
+        'Block',
+        'Location',
+        'Reported By',
+        'Status',
+        'Technician',
+        'Visit Window',
+        'Upvotes',
+        'Created On',
+      ],
+      repairs.map((r) => [
+        r.id,
+        r.title,
+        r.category,
+        r.block,
+        r.location,
+        `${r.reportedByName} (${r.reportedById})`,
+        r.status,
+        r.technician ?? 'Unassigned',
+        r.visitWindow ?? '',
+        r.upvotes,
+        r.createdOn,
+      ]),
+    );
+    onToast(`Exported ${repairs.length} repair tickets.`);
+  };
+
+  const exportAuditLogsCsv = () => {
+    downloadCsv(
+      `unitel-activity-log-${today}.csv`,
+      ['Log ID', 'Timestamp', 'Actor', 'Email', 'Role', 'Category', 'Action', 'Summary', 'Target'],
+      filteredLogs.map((l) => [
+        l.id,
+        l.timestampLabel,
+        l.actorName,
+        l.actorEmail,
+        roleDisplay(l.actorRole),
+        l.category,
+        l.action,
+        l.summary,
+        l.targetLabel ?? '',
+      ]),
+    );
+    onToast(`Exported ${filteredLogs.length} activity records.`);
+  };
+
+  // Mutation handlers
+  const handleInviteStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAllowedEmail(staffEmail)) {
+      onToast(`Enter a valid ${ALLOWED_EMAIL_DOMAIN} email address.`, 'error');
+      return;
+    }
+    if (!staffName.trim() || !staffId.trim()) {
+      onToast('Enter staff name and Staff ID.', 'error');
+      return;
+    }
+    setSavingStaff(true);
+    try {
+      const created = await onInviteStaffMember({
+        email: staffEmail.trim().toLowerCase(),
+        name: staffName.trim(),
+        staffId: staffId.trim(),
+        role: staffRole,
+        department: staffDept.trim() || 'Hostel Administration',
+        phone: staffPhone.trim(),
+      });
+      setStaffEmail('');
+      setStaffName('');
+      setStaffId('');
+      setStaffDept('');
+      setStaffPhone('');
+      onToast(`Authorized ${created.name} as ${roleDisplay(created.role)}.`);
+    } catch (err) {
+      const msg =
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Could not authorize staff account.';
+      onToast(msg, 'error');
+    } finally {
+      setSavingStaff(false);
+    }
+  };
+
+  const handleAddTech = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!techName.trim() || !techSpecialty.trim()) {
+      onToast('Enter technician name and specialty.', 'error');
+      return;
+    }
+    try {
+      const created = await onAddTechnician({
+        name: techName.trim(),
+        specialty: techSpecialty.trim(),
+        phone: techPhone.trim(),
+      });
+      setTechName('');
+      setTechSpecialty('');
+      setTechPhone('');
+      onToast(`Added technician ${created.name}.`);
+    } catch {
+      onToast('Could not add technician.', 'error');
+    }
+  };
+
+  const handleSaveStudentEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStudent) return;
+    setSavingStudentEdit(true);
+    try {
+      await onUpdateEnrolledStudent(editingStudent.id, {
+        name: editName.trim() || editingStudent.name,
+        registerNo: editRegNo.trim() || editingStudent.registerNo,
+        deptAndSec: editDeptSec.trim() || editingStudent.deptAndSec,
+        age: Number(editAge) || editingStudent.age,
+        bloodGroup: editBlood,
+        block: editBlock,
+        room: editRoom.trim() || editingStudent.room,
+        address: editAddress.trim() || editingStudent.address,
+        phone: editPhone.trim(),
+        parentName: editParentName.trim() || editingStudent.parentName,
+        parentPhone: editParentPhone.trim() || editingStudent.parentPhone,
+      });
+      onToast(`Updated ${editName.trim() || editingStudent.name}.`);
+      setModalTarget(null);
+    } catch (err) {
+      const msg =
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Could not update student bio.';
+      onToast(msg, 'error');
+    } finally {
+      setSavingStudentEdit(false);
+    }
+  };
+
+  const handleSaveIssue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeIssue) return;
+    if (issueStatus === 'Resolved' && activeIssue.status !== 'Resolved') {
+      onToast('Set status to Awaiting OTP so the student confirms closure.', 'error');
+      return;
+    }
+    try {
+      await onUpdateRepairIssue(activeIssue.id, {
+        status: issueStatus,
+        visitWindow: issueWindow,
+        technician: issueTech,
+      });
+      onToast(`Saved ${activeIssue.id} (${issueStatus}).`);
+      setModalTarget(null);
+    } catch {
+      onToast('Could not save repair update.', 'error');
+    }
+  };
+
+  const handleSaveMenu = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const splitCsv = (s: string) =>
+      s
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+    try {
+      await onUpdateDayMenu(editDay, {
+        breakfast: splitCsv(breakfastText),
+        lunch: splitCsv(lunchText),
+        snacks: splitCsv(snacksText),
+        dinner: splitCsv(dinnerText),
+      });
+      onToast(`Saved ${selectedDayInfo.fullName} mess menu.`);
+    } catch {
+      onToast('Could not save mess menu.', 'error');
+    }
+  };
+
+  const handleExecuteDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      if (pendingDelete.kind === 'enrolledStudent') {
+        await onDeleteEnrolledStudent(pendingDelete.id);
+        if (modalTarget?.kind === 'student' && modalTarget.id === pendingDelete.id) {
+          setModalTarget(null);
+        }
+        onToast(`Removed student ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'staffInvite') {
+        await onDeleteStaffInvite(pendingDelete.id);
+        onToast(`Removed staff authorization for ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'userAccount') {
+        await onDeleteUserRecord(pendingDelete.uid);
+        onToast(`Deleted account ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'tech') {
+        await onDeleteTechnician(pendingDelete.id);
+        onToast(`Removed technician ${pendingDelete.label}.`);
+      } else if (pendingDelete.kind === 'leave') {
+        await onDeleteLeaveRequest(pendingDelete.id);
+        if (modalTarget?.kind === 'leave' && modalTarget.id === pendingDelete.id) {
+          setModalTarget(null);
+        }
+        onToast(`Deleted leave ${pendingDelete.id}.`);
+      } else if (pendingDelete.kind === 'issue') {
+        await onDeleteRepairIssue(pendingDelete.id);
+        if (modalTarget?.kind === 'issue' && modalTarget.id === pendingDelete.id) {
+          setModalTarget(null);
+        }
+        onToast(`Deleted repair ${pendingDelete.id}.`);
+      } else if (pendingDelete.kind === 'circular') {
+        await onDeleteCircular(pendingDelete.id);
+        onToast(`Removed circular ${pendingDelete.label}.`);
+      }
+      setPendingDelete(null);
+    } catch {
+      onToast('Could not delete record. Please try again.', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <UniTelLogo size="sm" showText />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label="Edit profile"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <UserCircle className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Sidebar */}
+      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="hidden h-[68px] items-center border-b border-slate-100 px-5 lg:flex">
+          <UniTelLogo size="md" showText />
+        </div>
+
+        <div className="flex flex-1 flex-col p-3 lg:p-4">
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.06em] text-slate-400 lg:block">
+            Management console
+          </p>
+          <nav
+            aria-label="Management console navigation"
+            className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+          >
+            {(
+              [
+                { id: 'overview', label: 'Reports & Overview', icon: BarChart3 },
+                { id: 'activity', label: 'Activity Log', icon: Activity },
+                { id: 'people', label: 'People & Access', icon: Users },
+                { id: 'operations', label: 'Operations', icon: SlidersHorizontal },
+                { id: 'circulars', label: 'Circulars', icon: Megaphone },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {onSwitchPortal && (
+            <div className="mt-5 hidden border-t border-slate-100 pt-4 lg:block">
+              <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-slate-400">
+                Switch portal view
+              </p>
+              <div className="grid grid-cols-1 gap-1">
+                {(
+                  [
+                    { id: 'supervisor', label: 'Hostel Supervisor view' },
+                    { id: 'tutor', label: 'Resident Tutor view' },
+                    { id: 'student', label: 'Student view' },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onSwitchPortal(p.id)}
+                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+                  >
+                    <span>{p.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="hidden border-t border-slate-100 p-4 lg:block">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="-m-2 w-full rounded-xl p-2 text-left transition-colors hover:bg-slate-50 cursor-pointer"
+          >
+            <div className="flex items-center gap-1.5">
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[#3730A3]" />
+              <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+                {profile.name}
+              </p>
+            </div>
+            <p className="mt-0.5 text-[11.5px] text-slate-500">Management Admin</p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-400">{profile.email}</p>
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+          <div>
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] sm:text-[26px]">
+              Hostel management
+            </h1>
+            <p className="text-[12px] font-medium text-slate-500">
+              {profile.name} · {profile.email}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEnrollOpen(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Add student</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCircularModalOpen(true)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+              <span>Post circular</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Summary KPI strip */}
+        <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:grid-cols-4 sm:px-7">
+          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
+            <p className="text-[12px] font-medium text-slate-500">Enrolled students</p>
+            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+              {enrolledStudents.length}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
+              {users.filter((u) => u.role === 'student').length} signed in
+            </p>
+          </div>
+
+          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
+            <p className="text-[12px] font-medium text-slate-500">Tutors &amp; Supervisors</p>
+            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+              {staffAccounts.length}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
+              {staffInvites.length} authorized · {technicians.length} techs
+            </p>
+          </div>
+
+          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
+            <p className="text-[12px] font-medium text-slate-500">Away on leave today</p>
+            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+              {awayTodayLeaves.length}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
+              {leaveRequests.filter((l) => l.stage !== 'Approved' && l.stage !== 'Declined').length}{' '}
+              pending leaves
+            </p>
+          </div>
+
+          <div className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5">
+            <p className="text-[12px] font-medium text-slate-500">Open repairs</p>
+            <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+              {openRepairs.length}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-400 tabular-nums">
+              {repairResolutionRate}% resolved ({resolvedRepairsCount}/{repairs.length})
+            </p>
+          </div>
+        </div>
+
+        <main className="flex-1 p-4 sm:p-7">
+          {section === 'overview' && (
+            <div className="space-y-6">
+              {/* CSV Report Exports */}
+              <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      Exportable hostel reports
+                    </h2>
+                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      Download live spreadsheets for student roll calls, outpasses, repairs,
+                      and staff activity.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={exportStudentsCsv}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Students CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportLeavesCsv}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Leaves CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportRepairsCsv}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Repairs CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportAuditLogsCsv}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Activity CSV</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {/* 2-Column Block Occupancy + Pipeline Reports */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
+                <section className="flex flex-col rounded-[16px] border border-slate-200/90 bg-white p-5">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Block occupancy &amp; maintenance load
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Enrolled hostelers, active signed-in accounts, and open tickets per block.
+                  </p>
+                  <div className="mt-5 flex-1 space-y-4">
+                    {blockStats.map((b) => {
+                      const widthPct = Math.round((b.enrolled / maxBlockEnrolled) * 100);
+                      return (
+                        <div key={b.block} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[13px]">
+                            <span className="font-semibold text-[#0F172A]">
+                              Block {b.block}
+                            </span>
+                            <span className="text-slate-600 tabular-nums">
+                              {b.enrolled} enrolled · {b.signedIn} active ·{' '}
+                              {b.openTickets} open repairs
+                            </span>
+                          </div>
+                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className="h-full rounded-full bg-[#3730A3] transition-all"
+                              style={{ width: `${b.enrolled > 0 ? Math.max(8, widthPct) : 0}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="flex flex-col rounded-[16px] border border-slate-200/90 bg-white p-5">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Leave pipeline &amp; repair breakdown
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Current distribution across leave approval stages and maintenance categories.
+                  </p>
+                  <div className="mt-4 grid flex-1 grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div>
+                      <p className="mb-2 text-[12px] font-semibold text-slate-500">
+                        Leave stages
+                      </p>
+                      <dl className="divide-y divide-slate-100 text-[13px]">
+                        {leavePipelineStats.map((row) => (
+                          <div
+                            key={row.stage}
+                            className="flex items-center justify-between py-2"
+                          >
+                            <dt className="text-slate-600">{row.stage}</dt>
+                            <dd className="font-semibold text-[#0F172A] tabular-nums">
+                              {row.count}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                    <div>
+                      <p className="mb-2 text-[12px] font-semibold text-slate-500">
+                        Repairs by category
+                      </p>
+                      <dl className="divide-y divide-slate-100 text-[13px]">
+                        {repairCategoryStats.map((row) => (
+                          <div
+                            key={row.category}
+                            className="flex items-center justify-between py-2"
+                          >
+                            <dt className="text-slate-600">{row.category}</dt>
+                            <dd className="font-semibold text-[#0F172A] tabular-nums">
+                              {row.open} open / {row.total}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Away Today + Recent Actions */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                  <div className="flex items-center justify-between px-5 py-4">
+                    <div>
+                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                        Students away on leave today
+                      </h2>
+                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                        Approved outpasses active for {formatShortDate(today)}.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSection('operations');
+                        setOpsTab('leaves');
+                      }}
+                      className="text-[12.5px] font-semibold text-[#3730A3] hover:underline whitespace-nowrap cursor-pointer"
+                    >
+                      All leaves
+                    </button>
+                  </div>
+                  {awayTodayLeaves.length === 0 ? (
+                    <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                      No students are away on approved leave today.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 border-t border-slate-100">
+                      {awayTodayLeaves.map((l) => (
+                        <div
+                          key={l.id}
+                          className="flex items-center justify-between gap-3 px-5 py-3 text-[13px]"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#0F172A]">
+                              {l.studentName} ·{' '}
+                              <span className="font-normal text-slate-500">
+                                Room {l.studentRoom}
+                              </span>
+                            </p>
+                            <p className="text-[12px] text-slate-500 tabular-nums">
+                              {l.destination} · Returns {formatShortDate(l.returnDate)}{' '}
+                              {l.returnTime}
+                            </p>
+                          </div>
+                          {l.parentPhone && (
+                            <span className="shrink-0 text-[12px] font-medium text-slate-500 tabular-nums">
+                              {l.parentPhone}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                  <div className="flex items-center justify-between px-5 py-4">
+                    <div>
+                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                        Recent staff &amp; student actions
+                      </h2>
+                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                        Live audit trail across all portals.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSection('activity')}
+                      className="text-[12.5px] font-semibold text-[#3730A3] hover:underline whitespace-nowrap cursor-pointer"
+                    >
+                      View full log
+                    </button>
+                  </div>
+                  {auditLogs.length === 0 ? (
+                    <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                      Actions performed by tutors, supervisors, and students will appear here.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 border-t border-slate-100">
+                      {auditLogs.slice(0, 6).map((log) => (
+                        <div key={log.id} className="px-5 py-3 text-[13px]">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-semibold text-[#0F172A]">
+                              {log.actorName}{' '}
+                              <span className="font-normal text-slate-500">
+                                · {roleDisplay(log.actorRole)} · {log.action}
+                              </span>
+                            </p>
+                            <span className="shrink-0 text-[11.5px] text-slate-400 tabular-nums">
+                              {log.timestampLabel}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[12px] text-slate-600">{log.summary}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            </div>
+          )}
+
+          {section === 'activity' && (
+            <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Activity &amp; audit trail
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Real-time log of student, Resident Tutor, Hostel Supervisor, and
+                    Management actions.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <select
+                      aria-label="Filter logs by role"
+                      value={logRoleFilter}
+                      onChange={(e) => setLogRoleFilter(e.target.value as 'All' | Role)}
+                      className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                    >
+                      <option value="All">Role: All</option>
+                      <option value="tutor">Resident Tutor</option>
+                      <option value="supervisor">Hostel Supervisor</option>
+                      <option value="student">Student</option>
+                      <option value="management">Management</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  </div>
+                  <div className="relative">
+                    <select
+                      aria-label="Filter logs by category"
+                      value={logCategoryFilter}
+                      onChange={(e) =>
+                        setLogCategoryFilter(e.target.value as 'All' | AuditCategory)
+                      }
+                      className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                    >
+                      <option value="All">Area: All</option>
+                      <option value="directory">Directory</option>
+                      <option value="leave">Leave</option>
+                      <option value="repairs">Repairs</option>
+                      <option value="mess">Mess</option>
+                      <option value="circulars">Circulars</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  </div>
+                  <label className="relative block w-full sm:w-48">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={logSearch}
+                      onChange={(e) => setLogSearch(e.target.value)}
+                      placeholder="Filter activity..."
+                      className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={exportAuditLogsCsv}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                      <th className="px-5 py-2.5">Timestamp</th>
+                      <th className="px-4 py-2.5">Actor</th>
+                      <th className="px-4 py-2.5">Action</th>
+                      <th className="px-5 py-2.5">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-[13px]">
+                    {filteredLogs.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-5 py-8 text-center text-[13px] text-slate-500"
+                        >
+                          No matching activity records yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50/70">
+                          <td className="px-5 py-3 text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+                            {log.timestampLabel}
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#0F172A]">{log.actorName}</p>
+                            <p className="text-[11.5px] text-slate-500">
+                              {roleDisplay(log.actorRole)} · {log.actorEmail}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 font-medium text-[#0F172A]">
+                            {log.action}
+                            <span className="block text-[11.5px] font-normal capitalize text-slate-400">
+                              {log.category}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3 text-slate-600">
+                            {log.summary}
+                            {log.targetLabel && (
+                              <span className="block text-[11.5px] text-slate-400 tabular-nums">
+                                Ref: {log.targetLabel}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {section === 'people' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
+                {(
+                  [
+                    { id: 'all', label: 'All people' },
+                    { id: 'students', label: `Students (${enrolledStudents.length})` },
+                    {
+                      id: 'staff',
+                      label: `Tutors & Supervisors (${staffAccounts.length})`,
+                    },
+                    { id: 'techs', label: `Technicians (${technicians.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPeopleFilter(tab.id)}
+                    className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      peopleFilter === tab.id
+                        ? 'bg-[#EEF2FF] text-[#3730A3]'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {(peopleFilter === 'all' || peopleFilter === 'students') && (
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <div>
+                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                        Student hostel roster
+                      </h2>
+                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                        Add, edit, export, or remove student enrollment directly as Management.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative">
+                        <select
+                          aria-label="Filter students by block"
+                          value={studentBlockFilter}
+                          onChange={(e) =>
+                            setStudentBlockFilter(e.target.value as 'All' | BlockName)
+                          }
+                          className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                        >
+                          <option value="All">Block: All</option>
+                          {BLOCK_OPTIONS.map((b) => (
+                            <option key={b} value={b}>
+                              Block: {b}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      </div>
+                      <label className="relative block w-full sm:w-48">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          value={studentSearch}
+                          onChange={(e) => setStudentSearch(e.target.value)}
+                          placeholder="Search student..."
+                          className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={exportStudentsCsv}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>CSV</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEnrollOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        <span>Enroll</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[660px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                          <th className="px-5 py-2.5">Student &amp; email</th>
+                          <th className="px-4 py-2.5">Reg No. &amp; Dept</th>
+                          <th className="px-4 py-2.5">Block / Room</th>
+                          <th className="px-4 py-2.5">Status</th>
+                          <th className="px-5 py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                        {filteredStudents.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={5}
+                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            >
+                              No students enrolled yet. Click Enroll to add your first student.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredStudents.map((s) => {
+                            const active = signedInEmails.has(s.email.toLowerCase());
+                            return (
+                              <tr key={s.id} className="hover:bg-slate-50/70">
+                                <td className="px-5 py-3">
+                                  <p className="font-semibold text-[#0F172A]">{s.name}</p>
+                                  <p className="text-[12px] text-slate-500">{s.email}</p>
+                                </td>
+                                <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                  {s.registerNo} · {s.deptAndSec}
+                                </td>
+                                <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                  {s.block} · Room {s.room}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <StatusPill
+                                    status={active ? 'Approved' : 'Scheduled'}
+                                    label={active ? 'Active' : 'Pending login'}
+                                  />
+                                </td>
+                                <td className="px-5 py-3 text-right">
+                                  <div className="inline-flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setModalTarget({ kind: 'student', id: s.id })
+                                      }
+                                      className="text-[12.5px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Delete ${s.name}`}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: 'enrolledStudent',
+                                          id: s.id,
+                                          label: s.name,
+                                        })
+                                      }
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {(peopleFilter === 'all' || peopleFilter === 'staff') && (
+                <>
+                  <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
+                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      Add Resident Tutor / Hostel Supervisor
+                    </h2>
+                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      Authorize any {ALLOWED_EMAIL_DOMAIN} email to sign into the Resident
+                      Tutor or Hostel Supervisor portal, or update an existing user immediately.
+                    </p>
+
+                    <form
+                      onSubmit={handleInviteStaff}
+                      className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+                    >
+                      <input
+                        type="email"
+                        required
+                        value={staffEmail}
+                        onChange={(e) => setStaffEmail(e.target.value)}
+                        placeholder={`Staff email (*${ALLOWED_EMAIL_DOMAIN})`}
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                      <input
+                        type="text"
+                        required
+                        maxLength={80}
+                        value={staffName}
+                        onChange={(e) => setStaffName(e.target.value)}
+                        placeholder="Full name"
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                      <input
+                        type="text"
+                        required
+                        maxLength={32}
+                        value={staffId}
+                        onChange={(e) => setStaffId(e.target.value)}
+                        placeholder="Staff ID (e.g., RT-104)"
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                      />
+                      <div className="relative">
+                        <select
+                          aria-label="Staff role"
+                          value={staffRole}
+                          onChange={(e) =>
+                            setStaffRole(e.target.value as 'tutor' | 'supervisor')
+                          }
+                          className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-[13px] font-medium text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                        >
+                          <option value="tutor">Resident Tutor</option>
+                          <option value="supervisor">Hostel Supervisor</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={staffDept}
+                        onChange={(e) => setStaffDept(e.target.value)}
+                        placeholder="Department (e.g., Block A2 / Hostel Admin)"
+                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="tel"
+                          maxLength={24}
+                          value={staffPhone}
+                          onChange={(e) => setStaffPhone(e.target.value)}
+                          placeholder="Phone (optional)"
+                          className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingStaff}
+                          className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap disabled:opacity-60 cursor-pointer"
+                        >
+                          {savingStaff ? 'Saving...' : 'Authorize'}
+                        </button>
+                      </div>
+                    </form>
+
+                    {staffInvites.length > 0 && (
+                      <div className="mt-4 overflow-x-auto border-t border-slate-100 pt-3">
+                        <table className="w-full min-w-[540px] border-collapse text-left">
+                          <thead>
+                            <tr className="text-[11.5px] font-semibold text-slate-500">
+                              <th className="py-2 pr-4">Staff member</th>
+                              <th className="px-3 py-2">Staff ID &amp; Dept</th>
+                              <th className="px-3 py-2">Role</th>
+                              <th className="px-3 py-2">Status</th>
+                              <th className="py-2 pl-3 text-right">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-[13px]">
+                            {staffInvites.map((inv) => {
+                              const active = signedInEmails.has(inv.email.toLowerCase());
+                              return (
+                                <tr key={inv.id} className="hover:bg-slate-50/60">
+                                  <td className="py-2.5 pr-4">
+                                    <p className="font-semibold text-[#0F172A]">{inv.name}</p>
+                                    <p className="text-[12px] text-slate-500">{inv.email}</p>
+                                  </td>
+                                  <td className="px-3 py-2.5 text-slate-600 tabular-nums">
+                                    {inv.staffId} · {inv.department}
+                                  </td>
+                                  <td className="px-3 py-2.5 font-medium text-[#0F172A]">
+                                    {roleDisplay(inv.role)}
+                                  </td>
+                                  <td className="px-3 py-2.5">
+                                    <StatusPill
+                                      status={active ? 'Approved' : 'Scheduled'}
+                                      label={active ? 'Active' : 'Invited'}
+                                    />
+                                  </td>
+                                  <td className="py-2.5 pl-3 text-right">
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove authorization for ${inv.name}`}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: 'staffInvite',
+                                          id: inv.id,
+                                          label: inv.name,
+                                        })
+                                      }
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                    <div className="px-5 py-4">
+                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                        Signed-in accounts &amp; role permissions
+                      </h2>
+                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                        Promote, demote, or remove active accounts across UniTel.
+                      </p>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[540px] border-collapse text-left">
+                        <thead>
+                          <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                            <th className="px-5 py-2.5">Name &amp; email</th>
+                            <th className="px-4 py-2.5">ID / Unit</th>
+                            <th className="px-4 py-2.5">Role</th>
+                            <th className="px-5 py-2.5 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                          {users.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={4}
+                                className="px-5 py-8 text-center text-[13px] text-slate-500"
+                              >
+                                No signed-in accounts yet.
+                              </td>
+                            </tr>
+                          ) : (
+                            users.map((u) => (
+                              <tr key={u.uid} className="hover:bg-slate-50/60">
+                                <td className="px-5 py-3">
+                                  <p className="font-semibold text-[#0F172A]">{u.name}</p>
+                                  <p className="text-[12px] text-slate-500">{u.email}</p>
+                                </td>
+                                <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                  {u.role === 'student'
+                                    ? `${u.collegeId} · ${u.block}-${u.room}`
+                                    : `${u.collegeId} · ${u.department}`}
+                                </td>
+                                <td className="px-4 py-3">
+                                  {u.role === 'management' ? (
+                                    <span className="text-[12.5px] font-semibold text-[#3730A3]">
+                                      Management
+                                    </span>
+                                  ) : (
+                                    <select
+                                      aria-label={`Role for ${u.name}`}
+                                      value={u.role}
+                                      onChange={async (e) => {
+                                        const nextRole = e.target.value as Role;
+                                        try {
+                                          await onUpdateUserRecord(u.uid, {
+                                            role: nextRole,
+                                          });
+                                          onToast(
+                                            `${u.name} updated to ${roleDisplay(nextRole)}.`,
+                                          );
+                                        } catch {
+                                          onToast('Could not update role.', 'error');
+                                        }
+                                      }}
+                                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                                    >
+                                      <option value="student">Student</option>
+                                      <option value="tutor">Resident Tutor</option>
+                                      <option value="supervisor">Hostel Supervisor</option>
+                                    </select>
+                                  )}
+                                </td>
+                                <td className="px-5 py-3 text-right">
+                                  {u.uid !== profile.uid && u.role !== 'management' ? (
+                                    <button
+                                      type="button"
+                                      aria-label={`Delete account ${u.name}`}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: 'userAccount',
+                                          uid: u.uid,
+                                          role: u.role,
+                                          label: u.name,
+                                        })
+                                      }
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  ) : (
+                                    <span className="text-[11.5px] font-medium text-slate-400">
+                                      Protected
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                </>
+              )}
+
+              {(peopleFilter === 'all' || peopleFilter === 'techs') && (
+                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Maintenance technicians
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Manage plumbers, electricians, and carpenters assigned to repair tickets.
+                  </p>
+                  <form
+                    onSubmit={handleAddTech}
+                    className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_140px_auto]"
+                  >
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={techName}
+                      onChange={(e) => setTechName(e.target.value)}
+                      placeholder="Full name"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={techSpecialty}
+                      onChange={(e) => setTechSpecialty(e.target.value)}
+                      placeholder="Specialty (e.g., Electrical)"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <input
+                      type="tel"
+                      maxLength={24}
+                      value={techPhone}
+                      onChange={(e) => setTechPhone(e.target.value)}
+                      placeholder="Phone"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                    >
+                      Add
+                    </button>
+                  </form>
+                  <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                    {technicians.length === 0 ? (
+                      <p className="py-5 text-center text-[13px] text-slate-500">
+                        No technicians added yet.
+                      </p>
+                    ) : (
+                      technicians.map((t) => (
+                        <div
+                          key={t.id}
+                          className="flex items-center justify-between gap-3 py-3"
+                        >
+                          <div>
+                            <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                              {t.name} ·{' '}
+                              <span className="font-normal text-slate-500">
+                                {t.specialty}
+                              </span>
+                            </p>
+                            {t.phone && (
+                              <p className="text-[12px] text-slate-400 tabular-nums">
+                                {t.phone}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${t.name}`}
+                            onClick={() =>
+                              setPendingDelete({
+                                kind: 'tech',
+                                id: t.id,
+                                label: t.name,
+                              })
+                            }
+                            className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {section === 'operations' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
+                {(
+                  [
+                    { id: 'leaves', label: `Leaves (${leaveRequests.length})` },
+                    { id: 'repairs', label: `Repairs (${repairs.length})` },
+                    { id: 'mess', label: 'Weekly mess menu' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setOpsTab(tab.id)}
+                    className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      opsTab === tab.id
+                        ? 'bg-[#EEF2FF] text-[#3730A3]'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {opsTab === 'leaves' && (
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      Leave requests register
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Filter leaves by stage"
+                        value={leaveFilter}
+                        onChange={(e) => setLeaveFilter(e.target.value)}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        <option value="All">Stage: All</option>
+                        <option value="Pending">Pending only</option>
+                        <option value="Parent approval">Parent approval</option>
+                        <option value="Tutor review">Tutor review</option>
+                        <option value="Warden">Warden</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Declined">Declined</option>
+                      </select>
+                      <label className="relative block w-full sm:w-48">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          value={leaveSearch}
+                          onChange={(e) => setLeaveSearch(e.target.value)}
+                          placeholder="Search leave..."
+                          className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={exportLeavesCsv}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>CSV</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                          <th className="px-5 py-2.5">Student</th>
+                          <th className="px-4 py-2.5">Dates &amp; destination</th>
+                          <th className="px-4 py-2.5">Stage</th>
+                          <th className="px-5 py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                        {filteredLeaves.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={4}
+                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            >
+                              No matching leave requests.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredLeaves.map((l) => (
+                            <tr key={l.id} className="hover:bg-slate-50/70">
+                              <td className="px-5 py-3">
+                                <p className="font-semibold text-[#0F172A]">
+                                  {l.studentName}
+                                </p>
+                                <p className="text-[12px] text-slate-500 tabular-nums">
+                                  {l.id} · Room {l.studentRoom}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                {formatDateRange(l.fromDate, l.returnDate)} · {l.destination}
+                              </td>
+                              <td className="px-4 py-3">
+                                <StatusPill status={l.stage} />
+                              </td>
+                              <td className="px-5 py-3 text-right">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setModalTarget({ kind: 'leave', id: l.id })
+                                    }
+                                    className="text-[12.5px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  >
+                                    Manage
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete leave ${l.id}`}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'leave',
+                                        id: l.id,
+                                        label: `${l.id} · ${l.studentName}`,
+                                      })
+                                    }
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {opsTab === 'repairs' && (
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      Repair tickets ledger
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Filter repairs by block"
+                        value={repairBlockFilter}
+                        onChange={(e) =>
+                          setRepairBlockFilter(e.target.value as 'All' | BlockName)
+                        }
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        <option value="All">Block: All</option>
+                        {BLOCK_OPTIONS.map((b) => (
+                          <option key={b} value={b}>
+                            Block: {b}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Filter repairs by status"
+                        value={repairStatusFilter}
+                        onChange={(e) =>
+                          setRepairStatusFilter(e.target.value as 'All' | RepairStatus)
+                        }
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        <option value="All">Status: All</option>
+                        <option value="Open">Open</option>
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Awaiting OTP">Awaiting OTP</option>
+                        <option value="Resolved">Resolved</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={exportRepairsCsv}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>CSV</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                          <th className="px-5 py-2.5">Issue</th>
+                          <th className="px-4 py-2.5">Location</th>
+                          <th className="px-4 py-2.5">Status</th>
+                          <th className="px-4 py-2.5">Technician</th>
+                          <th className="px-5 py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                        {filteredRepairs.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={5}
+                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            >
+                              No matching repair tickets.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredRepairs.map((issue) => (
+                            <tr key={issue.id} className="hover:bg-slate-50/70">
+                              <td className="px-5 py-3">
+                                <p className="font-semibold text-[#0F172A]">
+                                  {issue.id} · {issue.title}
+                                </p>
+                                <p className="text-[12px] text-slate-500">
+                                  {issue.reportedByName} ({issue.reportedById})
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-slate-600">{issue.location}</td>
+                              <td className="px-4 py-3">
+                                <StatusPill status={issue.status} />
+                              </td>
+                              <td className="px-4 py-3 text-slate-600">
+                                {issue.technician || 'Unassigned'}
+                              </td>
+                              <td className="px-5 py-3 text-right">
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setModalTarget({ kind: 'issue', id: issue.id })
+                                    }
+                                    className="text-[12.5px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  >
+                                    Manage
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete issue ${issue.id}`}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'issue',
+                                        id: issue.id,
+                                        label: `${issue.id} · ${issue.title}`,
+                                      })
+                                    }
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {opsTab === 'mess' && (
+                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Weekly mess menu editor
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Separate items with commas. Saved menus sync live to students.
+                  </p>
+                  <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 p-1">
+                    {DAYS_OF_WEEK.map((m) => (
+                      <button
+                        key={m.day}
+                        type="button"
+                        onClick={() => setEditDay(m.day)}
+                        className={`rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                          editDay === m.day
+                            ? 'bg-white text-[#3730A3] shadow-xs'
+                            : 'text-slate-500 hover:text-[#0F172A]'
+                        }`}
+                      >
+                        {m.day}
+                      </button>
+                    ))}
+                  </div>
+                  <form onSubmit={handleSaveMenu} className="mt-4 space-y-3.5">
+                    <label className="block space-y-1">
+                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                        Breakfast
+                      </span>
+                      <input
+                        type="text"
+                        value={breakfastText}
+                        onChange={(e) => setBreakfastText(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                        Lunch
+                      </span>
+                      <input
+                        type="text"
+                        value={lunchText}
+                        onChange={(e) => setLunchText(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                        Snacks
+                      </span>
+                      <input
+                        type="text"
+                        value={snacksText}
+                        onChange={(e) => setSnacksText(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                        Dinner
+                      </span>
+                      <input
+                        type="text"
+                        value={dinnerText}
+                        onChange={(e) => setDinnerText(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                    >
+                      Save {selectedDayInfo.fullName} menu
+                    </button>
+                  </form>
+                </section>
+              )}
+            </div>
+          )}
+
+          {section === 'circulars' && (
+            <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+              <div className="flex items-center justify-between px-5 py-4">
+                <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  Published circulars &amp; alerts
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setCircularModalOpen(true)}
+                  className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                >
+                  + New circular
+                </button>
+              </div>
+              {circulars.length === 0 ? (
+                <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                  No circulars published yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100 border-t border-slate-100">
+                  {circulars.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-start justify-between gap-4 px-5 py-4"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[14px] font-semibold text-[#0F172A]">
+                            {c.title}
+                          </p>
+                          <StatusPill status={c.tag} />
+                        </div>
+                        <p className="text-[12.5px] text-slate-500">
+                          {c.subtitle} · {c.authorName} ({c.authorRole}) ·{' '}
+                          {formatShortDate(c.date)}
+                        </p>
+                        <p className="text-[12.5px] leading-relaxed text-slate-600">
+                          {c.body}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${c.title}`}
+                        onClick={() =>
+                          setPendingDelete({
+                            kind: 'circular',
+                            id: c.id,
+                            label: c.title,
+                          })
+                        }
+                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </main>
+      </div>
+
+      {/* Modals */}
+      <EnrollStudentModal
+        open={enrollOpen}
+        onClose={() => setEnrollOpen(false)}
+        onEnroll={onEnrollStudent}
+        onEnrolled={(student) => {
+          onToast(`Enrolled ${student.name} (${student.registerNo}).`);
+        }}
+      />
+
+      <PostCircularModal
+        open={circularModalOpen}
+        issuerLabel={profile.name}
+        onClose={() => setCircularModalOpen(false)}
+        onPublish={onAddCircular}
+        onPublished={(created) => {
+          onToast(
+            created.isOutage
+              ? `Outage alert "${created.title}" published.`
+              : `Circular "${created.title}" published.`,
+          );
+        }}
+      />
+
+      {/* Student Edit Pop-up */}
+      <DetailModal
+        open={modalTarget?.kind === 'student' && Boolean(editingStudent)}
+        onClose={() => setModalTarget(null)}
+        title={editingStudent?.name}
+        subtitle={
+          editingStudent
+            ? `${editingStudent.registerNo} · ${editingStudent.email}`
+            : undefined
+        }
+        maxWidthClass="max-w-[520px]"
+      >
+        {editingStudent && (
+          <form onSubmit={handleSaveStudentEdit} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">Name</span>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Register No.
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={editRegNo}
+                  onChange={(e) => setEditRegNo(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12.5px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Dept &amp; Sec
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={editDeptSec}
+                  onChange={(e) => setEditDeptSec(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">Age</span>
+                <input
+                  type="number"
+                  min={10}
+                  max={99}
+                  value={editAge}
+                  onChange={(e) => setEditAge(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Blood group
+                </span>
+                <select
+                  value={editBlood}
+                  onChange={(e) => setEditBlood(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                >
+                  {BLOOD_GROUP_OPTIONS.map((bg) => (
+                    <option key={bg} value={bg}>
+                      {bg}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">Block</span>
+                <select
+                  value={editBlock}
+                  onChange={(e) => setEditBlock(e.target.value as BlockName)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                >
+                  {BLOCK_OPTIONS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">Room</span>
+                <input
+                  type="text"
+                  required
+                  value={editRoom}
+                  onChange={(e) => setEditRoom(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">Phone</span>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-[11.5px] font-semibold text-[#0F172A]">Address</span>
+              <input
+                type="text"
+                required
+                value={editAddress}
+                onChange={(e) => setEditAddress(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Parent name
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={editParentName}
+                  onChange={(e) => setEditParentName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  Parent SMS / WhatsApp
+                </span>
+                <input
+                  type="tel"
+                  required
+                  value={editParentPhone}
+                  onChange={(e) => setEditParentPhone(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={savingStudentEdit}
+              className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+            >
+              {savingStudentEdit ? 'Saving...' : 'Save bio changes'}
+            </button>
+          </form>
+        )}
+      </DetailModal>
+
+      {/* Leave Action Pop-up */}
+      <DetailModal
+        open={modalTarget?.kind === 'leave' && Boolean(activeLeave)}
+        onClose={() => setModalTarget(null)}
+        title={activeLeave ? `Leave ${activeLeave.id}` : undefined}
+        headerRight={activeLeave ? <StatusPill status={activeLeave.stage} /> : undefined}
+      >
+        {activeLeave && (
+          <div className="space-y-4">
+            <dl className="divide-y divide-slate-100 text-[13px]">
+              <div className="flex justify-between py-2">
+                <dt className="text-slate-500">Student</dt>
+                <dd className="font-semibold text-[#0F172A]">
+                  {activeLeave.studentName} ({activeLeave.studentId})
+                </dd>
+              </div>
+              <div className="flex justify-between py-2">
+                <dt className="text-slate-500">Dates</dt>
+                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                  {formatDateRange(activeLeave.fromDate, activeLeave.returnDate)}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2">
+                <dt className="text-slate-500">Destination</dt>
+                <dd className="font-semibold text-[#0F172A]">{activeLeave.destination}</dd>
+              </div>
+              <div className="flex justify-between py-2">
+                <dt className="text-slate-500">Reason</dt>
+                <dd className="font-semibold text-[#0F172A]">{activeLeave.reason}</dd>
+              </div>
+            </dl>
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">
+                Management / Tutor remark
+              </span>
+              <input
+                type="text"
+                value={leaveNote}
+                onChange={(e) => setLeaveNote(e.target.value)}
+                placeholder="Optional note..."
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await onUpdateLeaveStage(activeLeave.id, 'Approved', leaveNote);
+                    onToast(`Approved ${activeLeave.id}.`);
+                    setModalTarget(null);
+                  } catch {
+                    onToast('Could not approve leave.', 'error');
+                  }
+                }}
+                className="rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+              >
+                Approve leave
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await onUpdateLeaveStage(activeLeave.id, 'Declined', leaveNote);
+                    onToast(`Declined ${activeLeave.id}.`);
+                    setModalTarget(null);
+                  } catch {
+                    onToast('Could not decline leave.', 'error');
+                  }
+                }}
+                className="rounded-xl border border-rose-200 bg-white py-2.5 text-[13px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+              >
+                Decline
+              </button>
+            </div>
+          </div>
+        )}
+      </DetailModal>
+
+      {/* Repair Action Pop-up */}
+      <DetailModal
+        open={modalTarget?.kind === 'issue' && Boolean(activeIssue)}
+        onClose={() => setModalTarget(null)}
+        title={activeIssue ? `Repair ${activeIssue.id}` : undefined}
+        headerRight={activeIssue ? <StatusPill status={activeIssue.status} /> : undefined}
+      >
+        {activeIssue && (
+          <form onSubmit={handleSaveIssue} className="space-y-3.5">
+            <p className="text-[13px] text-slate-600">
+              {activeIssue.title} · {activeIssue.location}
+            </p>
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">Technician</span>
+              <select
+                value={issueTech}
+                onChange={(e) => setIssueTech(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              >
+                {techOptions.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">Status</span>
+              <select
+                value={issueStatus}
+                onChange={(e) => setIssueStatus(e.target.value as RepairStatus)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              >
+                <option value="Open">Open</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Awaiting OTP">Awaiting OTP</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[12px] font-semibold text-[#0F172A]">Visit window</span>
+              <input
+                type="text"
+                value={issueWindow}
+                onChange={(e) => setIssueWindow(e.target.value)}
+                placeholder="Date / Time"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              />
+            </label>
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            >
+              Save update
+            </button>
+          </form>
+        )}
+      </DetailModal>
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingDelete)}
+        title={
+          pendingDelete?.kind === 'enrolledStudent'
+            ? 'Remove student enrollment?'
+            : pendingDelete?.kind === 'staffInvite'
+              ? 'Remove staff authorization?'
+              : pendingDelete?.kind === 'userAccount'
+                ? 'Delete user account?'
+                : pendingDelete?.kind === 'tech'
+                  ? 'Delete technician?'
+                  : pendingDelete?.kind === 'leave'
+                    ? 'Delete leave request?'
+                    : pendingDelete?.kind === 'issue'
+                      ? 'Delete repair issue?'
+                      : 'Delete circular?'
+        }
+        description={
+          pendingDelete
+            ? `This will permanently delete "${pendingDelete.label}". This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Confirm delete"
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        onConfirm={handleExecuteDelete}
+      />
+    </div>
+  );
+}

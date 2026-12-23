@@ -1,24 +1,29 @@
 import { emailToDocId, formatShortDate, isoFromToday } from '../lib/dates';
 import type {
+  AuditLog,
   Circular,
   DayMessMenu,
   EnrolledStudent,
   LeaveRequest,
   MessToken,
   RepairIssue,
+  StaffInvite,
   Technician,
   UserProfile,
 } from '../types/unitel';
 
-export const DEMO_STORAGE_KEY = 'unitel_demo_showcase_v3';
+export const DEMO_STORAGE_KEY = 'unitel_demo_showcase_v4';
 
 export const DEMO_STUDENT_UID = 'demo-student-vignesh';
 export const DEMO_TUTOR_UID = 'demo-tutor-kavitha';
 export const DEMO_SUPERVISOR_UID = 'demo-supervisor-suresh';
+export const DEMO_MANAGEMENT_UID = 'demo-management-admin';
 
 export interface DemoState {
   users: UserProfile[];
   enrolledStudents: EnrolledStudent[];
+  staffInvites: StaffInvite[];
+  auditLogs: AuditLog[];
   technicians: Technician[];
   leaveRequests: LeaveRequest[];
   repairs: RepairIssue[];
@@ -164,6 +169,21 @@ export function createDemoState(): DemoState {
       department: 'Hostel Administration',
       year: 0,
       phone: '+91 98410 01200',
+      parentPhone: '',
+      messAutoPauseEnabled: false,
+    },
+    {
+      uid: DEMO_MANAGEMENT_UID,
+      email: '26z163@psgitech.ac.in',
+      collegeId: 'MGMT-001',
+      name: 'Hostel Management',
+      role: 'management',
+      block: 'A1',
+      floor: 0,
+      room: 'Mgmt-HQ',
+      department: 'Executive Management',
+      year: 0,
+      phone: '+91 98410 00001',
       parentPhone: '',
       messAutoPauseEnabled: false,
     },
@@ -680,9 +700,79 @@ export function createDemoState(): DemoState {
     },
   ];
 
+  const auditLogs: AuditLog[] = [
+    {
+      id: 'LOG-106',
+      actorUid: DEMO_SUPERVISOR_UID,
+      actorName: 'Mr. Suresh',
+      actorEmail: 'suresh.hs@psgitech.ac.in',
+      actorRole: 'supervisor',
+      category: 'circulars',
+      action: 'Published outage alert',
+      summary: 'Published "A2 - Water interruption" (Outage).',
+      targetLabel: 'CIR-105',
+      date: isoFromToday(0),
+      timestampLabel: `${isoFromToday(0)} 08:45`,
+    },
+    {
+      id: 'LOG-105',
+      actorUid: DEMO_TUTOR_UID,
+      actorName: 'Dr. Kavitha',
+      actorEmail: 'kavitha.rt@psgitech.ac.in',
+      actorRole: 'tutor',
+      category: 'directory',
+      action: 'Enrolled student',
+      summary: 'Enrolled Divya P (715525104089) in A3-309.',
+      targetLabel: '26z1089@psgitech.ac.in',
+      date: isoFromToday(0),
+      timestampLabel: `${isoFromToday(0)} 08:30`,
+    },
+    {
+      id: 'LOG-104',
+      actorUid: DEMO_SUPERVISOR_UID,
+      actorName: 'Mr. Suresh',
+      actorEmail: 'suresh.hs@psgitech.ac.in',
+      actorRole: 'supervisor',
+      category: 'repairs',
+      action: 'Repair → Awaiting OTP',
+      summary: 'Updated IR-002 (Window latch jammed) to Awaiting OTP • R. Selvam (Carpentry).',
+      targetLabel: 'IR-002',
+      date: isoFromToday(0),
+      timestampLabel: `${isoFromToday(0)} 08:10`,
+    },
+    {
+      id: 'LOG-103',
+      actorUid: DEMO_TUTOR_UID,
+      actorName: 'Dr. Kavitha',
+      actorEmail: 'kavitha.rt@psgitech.ac.in',
+      actorRole: 'tutor',
+      category: 'leave',
+      action: 'Leave → Approved',
+      summary: 'Moved leave LR-198 (Karthik S) to Approved.',
+      targetLabel: 'LR-198',
+      date: isoFromToday(-1),
+      timestampLabel: `${isoFromToday(-1)} 18:20`,
+    },
+    {
+      id: 'LOG-102',
+      actorUid: DEMO_STUDENT_UID,
+      actorName: 'Vignesh K',
+      actorEmail: '26z1042@psgitech.ac.in',
+      actorRole: 'student',
+      category: 'leave',
+      action: 'Submitted leave',
+      summary: 'Requested leave to Coimbatore (Home).',
+      targetLabel: 'LR-204',
+      date: isoFromToday(0),
+      timestampLabel: `${isoFromToday(0)} 07:50`,
+    },
+  ];
+
   return {
     users,
     enrolledStudents,
+    staffInvites: [],
+    auditLogs,
     technicians,
     leaveRequests,
     repairs,
