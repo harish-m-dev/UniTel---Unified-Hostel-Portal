@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated @psgitech.ac.in resident, tutor, or supervisor account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "collegeId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["student", "tutor", "supervisor"] },
+        "block": { "type": "string", "enum": ["Block A", "Block B", "Block C"] },
+        "floor": { "type": "number" },
+        "room": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 24 },
+        "parentPhone": { "type": "string", "maxLength": 24 },
+        "messAutoPauseEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "collegeId", "name", "role", "block", "floor", "room", "department", "year", "phone", "parentPhone", "messAutoPauseEnabled", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "Leave Request",
+      "description": "Real student leave request reviewed by resident tutor and warden.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "studentUid": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentRoom": { "type": "string" },
+        "fromDate": { "type": "string" },
+        "returnDate": { "type": "string" },
+        "departureTime": { "type": "string" },
+        "returnTime": { "type": "string" },
+        "destination": { "type": "string" },
+        "reason": { "type": "string" },
+        "stage": { "type": "string", "enum": ["Submitted", "Tutor review", "Warden", "Approved", "Declined"] },
+        "submittedOn": { "type": "string" },
+        "tutorNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentUid", "studentId", "studentName", "studentRoom", "fromDate", "returnDate", "departureTime", "returnTime", "destination", "reason", "stage", "submittedOn", "createdAt", "updatedAt"]
+    },
+    "RepairIssue": {
+      "title": "Repair Ticket",
+      "description": "Personal room or shared corridor maintenance issue with simulated closure OTP.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["Plumbing", "Electrical", "Carpentry", "Other"] },
+        "block": { "type": "string", "enum": ["Block A", "Block B", "Block C"] },
+        "location": { "type": "string" },
+        "reportedByUid": { "type": "string" },
+        "reportedById": { "type": "string" },
+        "reportedByName": { "type": "string" },
+        "isShared": { "type": "boolean" },
+        "upvotes": { "type": "number" },
+        "upvotedBy": { "type": "array" },
+        "status": { "type": "string", "enum": ["Open", "Scheduled", "Awaiting OTP", "Resolved"] },
+        "technician": { "type": "string" },
+        "visitWindow": { "type": "string" },
+        "nextStep": { "type": "string" },
+        "otpCode": { "type": "string" },
+        "createdOn": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "block", "location", "reportedByUid", "reportedById", "reportedByName", "isShared", "upvotes", "upvotedBy", "status", "nextStep", "createdOn", "description", "createdAt", "updatedAt"]
+    },
+    "MessToken": {
+      "title": "Mess Token",
+      "description": "Per-student, per-day meal token with offline QR simulation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "studentUid": { "type": "string" },
+        "date": { "type": "string" },
+        "meal": { "type": "string", "enum": ["Breakfast", "Lunch", "Dinner"] },
+        "timing": { "type": "string" },
+        "status": { "type": "string", "enum": ["Used", "Available", "Upcoming", "Paused"] },
+        "tokenCode": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentUid", "date", "meal", "timing", "status", "tokenCode", "updatedAt"]
+    },
+    "DayMessMenu": {
+      "title": "Daily Mess Menu",
+      "description": "Shared weekly hostel mess menu managed by supervisors.",
+      "type": "object",
+      "properties": {
+        "day": { "type": "string", "enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
+        "fullName": { "type": "string" },
+        "breakfast": { "type": "array" },
+        "lunch": { "type": "array" },
+        "snacks": { "type": "array" },
+        "dinner": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["day", "fullName", "breakfast", "lunch", "snacks", "dinner", "updatedAt"]
+    },
+    "Circular": {
+      "title": "Hostel Circular",
+      "description": "Announcements, alerts, and outage notices issued by staff.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "body": { "type": "string" },
+        "tag": { "type": "string", "enum": ["Pinned", "New", "Fixed", "Outage", "Info"] },
+        "icon": { "type": "string", "enum": ["doc", "users", "utensils", "alert", "clock"] },
+        "date": { "type": "string" },
+        "isOutage": { "type": "boolean" },
+        "outageWindow": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "subtitle", "body", "tag", "icon", "date", "authorUid", "authorName", "authorRole", "createdAt"]
+    },
+    "Technician": {
+      "title": "Technician",
+      "description": "Hostel maintenance technician directory managed by supervisors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "specialty": { "type": "string" },
+        "phone": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "specialty", "phone", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" } },
+    "/leaves/{leaveId}": { "schema": { "$ref": "#/entities/LeaveRequest" } },
+    "/repairs/{repairId}": { "schema": { "$ref": "#/entities/RepairIssue" } },
+    "/messTokens/{tokenId}": { "schema": { "$ref": "#/entities/MessToken" } },
+    "/menu/{day}": { "schema": { "$ref": "#/entities/DayMessMenu" } },
+    "/circulars/{circularId}": { "schema": { "$ref": "#/entities/Circular" } },
+    "/technicians/{techId}": { "schema": { "$ref": "#/entities/Technician" } }
+  }
+}

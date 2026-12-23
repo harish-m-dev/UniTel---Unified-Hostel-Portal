@@ -1,0 +1,1108 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { DAYS_OF_WEEK, isoFromToday } from '../lib/dates';
+import { db, handleFirestoreError, isAdminEmail, OperationType } from '../lib/firebase';
+import type {
+  BlockName,
+  Circular,
+  DayMessMenu,
+  LeaveRequest,
+  LeaveStage,
+  MealTokenStatus,
+  MealType,
+  MessToken,
+  RepairCategory,
+  RepairIssue,
+  RepairStatus,
+  Role,
+  Technician,
+  UserProfile,
+} from '../types/unitel';
+
+const MEAL_ORDER: Record<MealType, number> = { Breakfast: 0, Lunch: 1, Dinner: 2 };
+const MEAL_TIMINGS: Record<MealType, string> = {
+  Breakfast: '7:30 am – 9:00 am',
+  Lunch: '12:30 pm – 2:00 pm',
+  Dinner: '7:30 pm – 9:00 pm',
+};
+const DAY_ORDER: Record<DayMessMenu['day'], number> = {
+  Mon: 0,
+  Tue: 1,
+  Wed: 2,
+  Thu: 3,
+  Fri: 4,
+  Sat: 5,
+  Sun: 6,
+};
+
+function sanitize(value: string, maxLen: number): string {
+  return value.trim().slice(0, maxLen);
+}
+
+function makeShortCode(prefix: string): string {
+  const ts = Date.now().toString(36).toUpperCase().slice(-4);
+  const rand = Math.floor(Math.random() * 1296)
+    .toString(36)
+    .toUpperCase()
+    .padStart(2, '0');
+  return `${prefix}-${ts}${rand}`;
+}
+
+function defaultMealStatusForTime(meal: MealType): MealTokenStatus {
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (meal === 'Breakfast') return mins < 9 * 60 + 30 ? 'Available' : 'Upcoming';
+  if (meal === 'Lunch') return mins < 14 * 60 + 30 ? 'Available' : 'Upcoming';
+  return mins < 21 * 60 + 30 ? 'Available' : 'Upcoming';
+}
+
+function nextStepForStatus(status: RepairStatus, technician?: string): string {
+  switch (status) {
+    case 'Open':
+      return technician && technician !== 'Unassigned'
+        ? 'Schedule visit'
+        : 'Assign technician';
+    case 'Scheduled':
+      return 'Technician visit';
+    case 'Awaiting OTP':
+      return 'Student confirmation';
+    case 'Resolved':
+      return 'Closed';
+  }
+}
+
+function generateOtp(): string {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out as Partial<T>;
+}
+
+export interface ProfileDraft {
+  name: string;
+  collegeId: string;
+  role?: Role;
+  block: BlockName;
+  floor: number;
+  room: string;
+  department: string;
+  year: number;
+  phone: string;
+  parentName?: string;
+  parentPhone: string;
+}
+
+export interface UniTelDbResult {
+  profile: UserProfile | null;
+  profileLoading: boolean;
+  needsProfile: boolean;
+  isAdmin: boolean;
+  isStaffUser: boolean;
+  users: UserProfile[];
+  technicians: Technician[];
+  leaveRequests: LeaveRequest[];
+  repairs: RepairIssue[];
+  messTokens: MessToken[];
+  weeklyMenu: DayMessMenu[];
+  circulars: Circular[];
+  createProfile: (draft: ProfileDraft) => Promise<UserProfile>;
+  updateMyProfile: (updates: Partial<ProfileDraft>) => Promise<void>;
+  updateUserRecord: (
+    targetUid: string,
+    updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
+  ) => Promise<void>;
+  deleteUserRecord: (targetUid: string) => Promise<void>;
+  addTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
+  deleteTechnician: (techId: string) => Promise<void>;
+  toggleAutoPause: () => Promise<void>;
+  redeemMessToken: (meal: MealType) => Promise<void>;
+  togglePauseMessToken: (meal: MealType) => Promise<void>;
+  resetMyMessTokens: () => Promise<void>;
+  updateDayMenu: (
+    day: DayMessMenu['day'],
+    meals: Pick<DayMessMenu, 'breakfast' | 'lunch' | 'snacks' | 'dinner'>,
+  ) => Promise<void>;
+  submitLeaveRequest: (payload: {
+    fromDate: string;
+    returnDate: string;
+    departureTime: string;
+    returnTime: string;
+    destination: string;
+    reason: string;
+  }) => Promise<LeaveRequest>;
+  withdrawLeaveRequest: (leaveId: string) => Promise<void>;
+  markParentNotified: (leaveId: string) => Promise<void>;
+  updateLeaveStage: (
+    leaveId: string,
+    stage: LeaveStage,
+    tutorNote?: string,
+  ) => Promise<void>;
+  submitRepairFault: (payload: {
+    category: RepairCategory;
+    description: string;
+    isShared?: boolean;
+    location?: string;
+    title?: string;
+  }) => Promise<RepairIssue>;
+  toggleRepairUpvote: (repairId: string) => Promise<void>;
+  verifyRepairOtp: (
+    repairId: string,
+    code: string,
+  ) => Promise<{ ok: boolean; message: string }>;
+  updateRepairIssue: (
+    repairId: string,
+    updates: { status: RepairStatus; visitWindow: string; technician: string },
+  ) => Promise<void>;
+  addCircular: (
+    payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
+  ) => Promise<Circular>;
+  deleteCircular: (circularId: string) => Promise<void>;
+}
+
+export function useUniTelFirestore(
+  uid: string | null,
+  email: string | null,
+): UniTelDbResult {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [technicians, setTechnicians] = useState<Technician[]>([]);
+  const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
+  const [myRepairs, setMyRepairs] = useState<RepairIssue[]>([]);
+  const [sharedRepairs, setSharedRepairs] = useState<RepairIssue[]>([]);
+  const [staffRepairs, setStaffRepairs] = useState<RepairIssue[]>([]);
+  const [messTokens, setMessTokens] = useState<MessToken[]>([]);
+  const [weeklyMenu, setWeeklyMenu] = useState<DayMessMenu[]>([]);
+  const [circulars, setCirculars] = useState<Circular[]>([]);
+
+  const isAdmin = isAdminEmail(email);
+  const isStaffUser =
+    isAdmin || profile?.role === 'tutor' || profile?.role === 'supervisor';
+
+  // 1. Subscribe to current user's profile doc
+  useEffect(() => {
+    if (!uid) {
+      setProfile(null);
+      setProfileLoaded(false);
+      return;
+    }
+    setProfileLoaded(false);
+    const path = `users/${uid}`;
+    const unsub = onSnapshot(
+      doc(db, path),
+      (snap) => {
+        if (!snap.exists()) {
+          setProfile(null);
+        } else {
+          setProfile(snap.data() as UserProfile);
+        }
+        setProfileLoaded(true);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, path);
+      },
+    );
+    return unsub;
+  }, [uid]);
+
+  // 2. Subscribe to shared collections once profile exists (or admin)
+  useEffect(() => {
+    if (!uid || (!profile && !isAdmin)) return;
+
+    const unsubCirculars = onSnapshot(
+      query(collection(db, 'circulars'), limit(100)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as Circular)
+          .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+        setCirculars(list);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'circulars'),
+    );
+
+    const unsubMenu = onSnapshot(
+      query(collection(db, 'menu'), limit(10)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as DayMessMenu)
+          .sort((a, b) => (DAY_ORDER[a.day] ?? 9) - (DAY_ORDER[b.day] ?? 9));
+        setWeeklyMenu(list);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'menu'),
+    );
+
+    const unsubTechs = onSnapshot(
+      query(collection(db, 'technicians'), limit(50)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as Technician)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        setTechnicians(list);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'technicians'),
+    );
+
+    // Student daily mess tokens (own tokens for today)
+    const today = isoFromToday(0);
+    const unsubTokens = onSnapshot(
+      query(
+        collection(db, 'messTokens'),
+        where('studentUid', '==', uid),
+        where('date', '==', today),
+        limit(10),
+      ),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as MessToken)
+          .sort((a, b) => (MEAL_ORDER[a.meal] ?? 9) - (MEAL_ORDER[b.meal] ?? 9));
+        setMessTokens(list);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'messTokens'),
+    );
+
+    return () => {
+      unsubCirculars();
+      unsubMenu();
+      unsubTechs();
+      unsubTokens();
+    };
+  }, [uid, profile, isAdmin]);
+
+  // 3. Role-aware subscriptions for leaves, repairs, and resident directory
+  useEffect(() => {
+    if (!uid || (!profile && !isAdmin)) return;
+
+    const cleanups: (() => void)[] = [];
+
+    if (isStaffUser) {
+      cleanups.push(
+        onSnapshot(
+          query(collection(db, 'users'), limit(300)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as UserProfile)
+              .sort((a, b) => a.name.localeCompare(b.name));
+            setUsers(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'users'),
+        ),
+      );
+
+      cleanups.push(
+        onSnapshot(
+          query(collection(db, 'leaves'), limit(200)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as LeaveRequest)
+              .sort(
+                (a, b) =>
+                  b.submittedOn.localeCompare(a.submittedOn) || b.id.localeCompare(a.id),
+              );
+            setLeaveRequests(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'leaves'),
+        ),
+      );
+
+      cleanups.push(
+        onSnapshot(
+          query(collection(db, 'repairs'), limit(200)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as RepairIssue)
+              .sort(
+                (a, b) =>
+                  b.createdOn.localeCompare(a.createdOn) || b.id.localeCompare(a.id),
+              );
+            setStaffRepairs(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'repairs'),
+        ),
+      );
+    } else {
+      setUsers([]);
+      setStaffRepairs([]);
+
+      cleanups.push(
+        onSnapshot(
+          query(collection(db, 'leaves'), where('studentUid', '==', uid), limit(100)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => d.data() as LeaveRequest)
+              .sort(
+                (a, b) =>
+                  b.submittedOn.localeCompare(a.submittedOn) || b.id.localeCompare(a.id),
+              );
+            setLeaveRequests(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'leaves'),
+        ),
+      );
+
+      cleanups.push(
+        onSnapshot(
+          query(
+            collection(db, 'repairs'),
+            where('reportedByUid', '==', uid),
+            limit(100),
+          ),
+          (snap) => {
+            setMyRepairs(snap.docs.map((d) => d.data() as RepairIssue));
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'repairs'),
+        ),
+      );
+
+      cleanups.push(
+        onSnapshot(
+          query(collection(db, 'repairs'), where('isShared', '==', true), limit(100)),
+          (snap) => {
+            setSharedRepairs(snap.docs.map((d) => d.data() as RepairIssue));
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'repairs'),
+        ),
+      );
+    }
+
+    return () => {
+      for (const unsub of cleanups) unsub();
+    };
+  }, [uid, profile, isAdmin, isStaffUser]);
+
+  // 4. Lazily ensure today's 3 real meal tokens exist for this signed-in student
+  useEffect(() => {
+    if (!uid || !profile) return;
+    const today = isoFromToday(0);
+    const hasAllToday = (['Breakfast', 'Lunch', 'Dinner'] as MealType[]).every((m) =>
+      messTokens.some((t) => t.meal === m && t.date === today),
+    );
+    if (hasAllToday) return;
+
+    const todayKey = `${uid}_${today}`;
+    const storageFlag = `unitel_tokens_init_${todayKey}`;
+    // Prevent tight write loops while initial snapshot arrives
+    if (sessionStorage.getItem(storageFlag) === 'done') return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const existingSnap = await getDocs(
+          query(
+            collection(db, 'messTokens'),
+            where('studentUid', '==', uid),
+            where('date', '==', today),
+            limit(10),
+          ),
+        );
+        if (cancelled) return;
+        const existingMeals = new Set(
+          existingSnap.docs.map((d) => (d.data() as MessToken).meal),
+        );
+        const missingMeals = (['Breakfast', 'Lunch', 'Dinner'] as MealType[]).filter(
+          (m) => !existingMeals.has(m),
+        );
+        if (missingMeals.length === 0) {
+          sessionStorage.setItem(storageFlag, 'done');
+          return;
+        }
+        const activeApprovedLeaveToday = leaveRequests.some(
+          (l) =>
+            l.studentUid === uid &&
+            l.stage === 'Approved' &&
+            l.fromDate <= today &&
+            l.returnDate >= today,
+        );
+        const batch = writeBatch(db);
+        for (const meal of missingMeals) {
+          const id = `${uid}_${today}_${meal}`;
+          const mealShort =
+            meal === 'Breakfast' ? 'BF' : meal === 'Lunch' ? 'LN' : 'DN';
+          const status: MealTokenStatus =
+            profile.messAutoPauseEnabled && activeApprovedLeaveToday
+              ? 'Paused'
+              : defaultMealStatusForTime(meal);
+          batch.set(doc(db, `messTokens/${id}`), {
+            id,
+            studentUid: uid,
+            date: today,
+            meal,
+            timing: MEAL_TIMINGS[meal],
+            status,
+            tokenCode: `UT-${mealShort}-${profile.collegeId.slice(0, 8)}-${today.replace(/-/g, '').slice(-4)}`,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+        sessionStorage.setItem(storageFlag, 'done');
+      } catch (err) {
+        console.error('Could not initialize daily mess tokens:', err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, profile, messTokens, leaveRequests]);
+
+  const repairs = useMemo(() => {
+    if (isStaffUser) return staffRepairs;
+    const byId = new Map<string, RepairIssue>();
+    for (const r of sharedRepairs) byId.set(r.id, r);
+    for (const r of myRepairs) byId.set(r.id, r);
+    return Array.from(byId.values()).sort(
+      (a, b) => b.createdOn.localeCompare(a.createdOn) || b.id.localeCompare(a.id),
+    );
+  }, [isStaffUser, staffRepairs, sharedRepairs, myRepairs]);
+
+  const createProfile = useCallback(
+    async (draft: ProfileDraft): Promise<UserProfile> => {
+      if (!uid || !email) throw new Error('Not signed in.');
+      const assignedRole: Role = isAdmin && draft.role ? draft.role : 'student';
+      const cleanId =
+        sanitize(draft.collegeId, 32).replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() ||
+        uid.slice(0, 10).toUpperCase();
+      const created: UserProfile = {
+        uid,
+        email: email.trim().toLowerCase(),
+        collegeId: cleanId,
+        name: sanitize(draft.name, 80),
+        role: assignedRole,
+        block: draft.block,
+        floor: Math.min(10, Math.max(0, Number(draft.floor) || 0)),
+        room: sanitize(draft.room, 20),
+        department: sanitize(draft.department, 80),
+        year: Math.min(6, Math.max(0, Number(draft.year) || 0)),
+        phone: sanitize(draft.phone, 24),
+        parentName: assignedRole === 'student' ? sanitize(draft.parentName ?? '', 80) : '',
+        parentPhone: assignedRole === 'student' ? sanitize(draft.parentPhone, 24) : '',
+        messAutoPauseEnabled: true,
+      };
+      const path = `users/${uid}`;
+      try {
+        await setDoc(
+          doc(db, path),
+          stripUndefined({
+            ...created,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+        );
+        return created;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [uid, email, isAdmin],
+  );
+
+  const updateMyProfile = useCallback(
+    async (updates: Partial<ProfileDraft>) => {
+      if (!uid) return;
+      const path = `users/${uid}`;
+      const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      if (updates.name !== undefined) payload.name = sanitize(updates.name, 80);
+      if (updates.collegeId !== undefined) {
+        payload.collegeId = sanitize(updates.collegeId, 32)
+          .replace(/[^a-zA-Z0-9_-]/g, '')
+          .toUpperCase();
+      }
+      if (updates.block !== undefined) payload.block = updates.block;
+      if (updates.floor !== undefined) {
+        payload.floor = Math.min(10, Math.max(0, Number(updates.floor) || 0));
+      }
+      if (updates.room !== undefined) payload.room = sanitize(updates.room, 20);
+      if (updates.department !== undefined) {
+        payload.department = sanitize(updates.department, 80);
+      }
+      if (updates.year !== undefined) {
+        payload.year = Math.min(6, Math.max(0, Number(updates.year) || 0));
+      }
+      if (updates.phone !== undefined) payload.phone = sanitize(updates.phone, 24);
+      if (updates.parentName !== undefined) {
+        payload.parentName = sanitize(updates.parentName, 80);
+      }
+      if (updates.parentPhone !== undefined) {
+        payload.parentPhone = sanitize(updates.parentPhone, 24);
+      }
+      try {
+        await updateDoc(doc(db, path), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [uid],
+  );
+
+  const updateUserRecord = useCallback(
+    async (
+      targetUid: string,
+      updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
+    ) => {
+      const path = `users/${targetUid}`;
+      const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      if (updates.name !== undefined) payload.name = sanitize(updates.name, 80);
+      if (updates.collegeId !== undefined) {
+        payload.collegeId = sanitize(updates.collegeId, 32)
+          .replace(/[^a-zA-Z0-9_-]/g, '')
+          .toUpperCase();
+      }
+      if (updates.role !== undefined) payload.role = updates.role;
+      if (updates.block !== undefined) payload.block = updates.block;
+      if (updates.floor !== undefined) {
+        payload.floor = Math.min(10, Math.max(0, Number(updates.floor) || 0));
+      }
+      if (updates.room !== undefined) payload.room = sanitize(updates.room, 20);
+      if (updates.department !== undefined) {
+        payload.department = sanitize(updates.department, 80);
+      }
+      if (updates.year !== undefined) {
+        payload.year = Math.min(6, Math.max(0, Number(updates.year) || 0));
+      }
+      if (updates.phone !== undefined) payload.phone = sanitize(updates.phone, 24);
+      if (updates.parentName !== undefined) {
+        payload.parentName = sanitize(updates.parentName, 80);
+      }
+      if (updates.parentPhone !== undefined) {
+        payload.parentPhone = sanitize(updates.parentPhone, 24);
+      }
+      try {
+        await updateDoc(doc(db, path), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [],
+  );
+
+  const deleteUserRecord = useCallback(async (targetUid: string) => {
+    const path = `users/${targetUid}`;
+    try {
+      await deleteDoc(doc(db, path));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const addTechnician = useCallback(
+    async (payload: Omit<Technician, 'id'>): Promise<Technician> => {
+      const id = makeShortCode('TECH');
+      const created: Technician = {
+        id,
+        name: sanitize(payload.name, 80),
+        specialty: sanitize(payload.specialty, 60) || 'General maintenance',
+        phone: sanitize(payload.phone, 24),
+      };
+      const path = `technicians/${id}`;
+      try {
+        await setDoc(doc(db, path), {
+          ...created,
+          updatedAt: serverTimestamp(),
+        });
+        return created;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [],
+  );
+
+  const deleteTechnician = useCallback(async (techId: string) => {
+    const path = `technicians/${techId}`;
+    try {
+      await deleteDoc(doc(db, path));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const toggleAutoPause = useCallback(async () => {
+    if (!uid || !profile) return;
+    const nextEnabled = !profile.messAutoPauseEnabled;
+    const today = isoFromToday(0);
+    const hasApprovedLeaveToday = leaveRequests.some(
+      (l) =>
+        l.studentUid === uid &&
+        l.stage === 'Approved' &&
+        l.fromDate <= today &&
+        l.returnDate >= today,
+    );
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, `users/${uid}`), {
+        messAutoPauseEnabled: nextEnabled,
+        updatedAt: serverTimestamp(),
+      });
+      for (const t of messTokens) {
+        if (!nextEnabled && t.status === 'Paused') {
+          batch.update(doc(db, `messTokens/${t.id}`), {
+            status: defaultMealStatusForTime(t.meal),
+            updatedAt: serverTimestamp(),
+          });
+        } else if (nextEnabled && hasApprovedLeaveToday && t.status !== 'Used') {
+          batch.update(doc(db, `messTokens/${t.id}`), {
+            status: 'Paused',
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${uid}`);
+    }
+  }, [uid, profile, leaveRequests, messTokens]);
+
+  const redeemMessToken = useCallback(
+    async (meal: MealType) => {
+      const target = messTokens.find((t) => t.meal === meal);
+      if (!target) return;
+      const path = `messTokens/${target.id}`;
+      try {
+        await updateDoc(doc(db, path), {
+          status: 'Used',
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [messTokens],
+  );
+
+  const togglePauseMessToken = useCallback(
+    async (meal: MealType) => {
+      const target = messTokens.find((t) => t.meal === meal);
+      if (!target || target.status === 'Used') return;
+      const nextStatus: MealTokenStatus =
+        target.status === 'Paused' ? defaultMealStatusForTime(meal) : 'Paused';
+      const path = `messTokens/${target.id}`;
+      try {
+        await updateDoc(doc(db, path), {
+          status: nextStatus,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [messTokens],
+  );
+
+  const resetMyMessTokens = useCallback(async () => {
+    if (messTokens.length === 0) return;
+    try {
+      const batch = writeBatch(db);
+      for (const t of messTokens) {
+        batch.update(doc(db, `messTokens/${t.id}`), {
+          status: defaultMealStatusForTime(t.meal),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, 'messTokens');
+    }
+  }, [messTokens]);
+
+  const updateDayMenu = useCallback(
+    async (
+      day: DayMessMenu['day'],
+      meals: Pick<DayMessMenu, 'breakfast' | 'lunch' | 'snacks' | 'dinner'>,
+    ) => {
+      const path = `menu/${day}`;
+      const fullName =
+        DAYS_OF_WEEK.find((d) => d.day === day)?.fullName ?? day;
+      const cleanList = (items: string[]) =>
+        items.map((x) => sanitize(x, 60)).filter(Boolean).slice(0, 12);
+      try {
+        await setDoc(doc(db, path), {
+          day,
+          fullName,
+          breakfast: cleanList(meals.breakfast),
+          lunch: cleanList(meals.lunch),
+          snacks: cleanList(meals.snacks),
+          dinner: cleanList(meals.dinner),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    },
+    [],
+  );
+
+  const submitLeaveRequest = useCallback(
+    async (payload: {
+      fromDate: string;
+      returnDate: string;
+      departureTime: string;
+      returnTime: string;
+      destination: string;
+      reason: string;
+    }): Promise<LeaveRequest> => {
+      if (!uid || !profile) throw new Error('Complete your profile first.');
+      const id = makeShortCode('LR');
+      const created: LeaveRequest = {
+        id,
+        studentUid: uid,
+        studentId: profile.collegeId,
+        studentName: profile.name,
+        studentRoom: profile.room,
+        fromDate: payload.fromDate,
+        returnDate: payload.returnDate,
+        departureTime: sanitize(payload.departureTime, 10),
+        returnTime: sanitize(payload.returnTime, 10),
+        destination: sanitize(payload.destination, 120),
+        reason: sanitize(payload.reason, 160),
+        stage: 'Parent approval',
+        submittedOn: isoFromToday(0),
+        parentName: profile.parentName ? sanitize(profile.parentName, 80) : undefined,
+        parentPhone: profile.parentPhone ? sanitize(profile.parentPhone, 24) : undefined,
+        parentApproved: false,
+      };
+      const path = `leaves/${id}`;
+      try {
+        await setDoc(
+          doc(db, path),
+          stripUndefined({
+            ...created,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+        );
+        return created;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [uid, profile],
+  );
+
+  const withdrawLeaveRequest = useCallback(async (leaveId: string) => {
+    const path = `leaves/${leaveId}`;
+    try {
+      await deleteDoc(doc(db, path));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const markParentNotified = useCallback(async (leaveId: string) => {
+    const path = `leaves/${leaveId}`;
+    const now = new Date();
+    const stamp = `${isoFromToday(0)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    try {
+      await updateDoc(doc(db, path), {
+        parentNotifiedAt: stamp,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  }, []);
+
+  const updateLeaveStage = useCallback(
+    async (leaveId: string, stage: LeaveStage, tutorNote?: string) => {
+      const path = `leaves/${leaveId}`;
+      const target = leaveRequests.find((l) => l.id === leaveId);
+      const today = isoFromToday(0);
+      try {
+        const batch = writeBatch(db);
+        const updatePayload: Record<string, unknown> = {
+          stage,
+          updatedAt: serverTimestamp(),
+        };
+        if (
+          target?.stage === 'Parent approval' &&
+          (stage === 'Tutor review' || stage === 'Warden' || stage === 'Approved')
+        ) {
+          updatePayload.parentApproved = true;
+        }
+        if (stage === 'Parent approval') {
+          updatePayload.parentApproved = false;
+        }
+        if (tutorNote !== undefined && tutorNote.trim()) {
+          updatePayload.tutorNote = sanitize(tutorNote, 280);
+        }
+        batch.update(doc(db, path), updatePayload);
+
+        if (
+          target &&
+          stage === 'Approved' &&
+          target.fromDate <= today &&
+          target.returnDate >= today
+        ) {
+          const tokenSnap = await getDocs(
+            query(
+              collection(db, 'messTokens'),
+              where('studentUid', '==', target.studentUid),
+              where('date', '==', today),
+              limit(10),
+            ),
+          );
+          for (const d of tokenSnap.docs) {
+            const tok = d.data() as MessToken;
+            if (tok.status === 'Upcoming') {
+              batch.update(d.ref, {
+                status: 'Paused',
+                updatedAt: serverTimestamp(),
+              });
+            }
+          }
+        }
+        await batch.commit();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [leaveRequests],
+  );
+
+  const submitRepairFault = useCallback(
+    async (payload: {
+      category: RepairCategory;
+      description: string;
+      isShared?: boolean;
+      location?: string;
+      title?: string;
+    }): Promise<RepairIssue> => {
+      if (!uid || !profile) throw new Error('Complete your profile first.');
+      const id = makeShortCode('IR');
+      const isShared = Boolean(payload.isShared);
+      const created: RepairIssue = {
+        id,
+        title: sanitize(payload.title || payload.category, 80),
+        category: payload.category,
+        block: profile.block,
+        location: sanitize(
+          payload.location ||
+            (isShared ? `${profile.block} common area` : `Room ${profile.room}`),
+          80,
+        ),
+        reportedByUid: uid,
+        reportedById: profile.collegeId,
+        reportedByName: profile.name,
+        isShared,
+        upvotes: isShared ? 1 : 0,
+        upvotedBy: isShared ? [uid] : [],
+        status: 'Open',
+        nextStep: 'Assign technician',
+        otpCode: generateOtp(),
+        createdOn: isoFromToday(0),
+        description: sanitize(
+          payload.description || `${payload.category} fault reported by ${profile.name}.`,
+          400,
+        ),
+      };
+      const path = `repairs/${id}`;
+      try {
+        await setDoc(doc(db, path), {
+          ...created,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        return created;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [uid, profile],
+  );
+
+  const toggleRepairUpvote = useCallback(
+    async (repairId: string) => {
+      if (!uid) return;
+      const target = repairs.find((r) => r.id === repairId);
+      if (!target || !target.isShared || target.status === 'Resolved') return;
+      const already = target.upvotedBy.includes(uid);
+      const nextCount = Math.max(0, target.upvotedBy.length + (already ? -1 : 1));
+      const path = `repairs/${repairId}`;
+      try {
+        await updateDoc(doc(db, path), {
+          upvotedBy: already ? arrayRemove(uid) : arrayUnion(uid),
+          upvotes: nextCount,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [uid, repairs],
+  );
+
+  const verifyRepairOtp = useCallback(
+    async (
+      repairId: string,
+      enteredCode: string,
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (!uid) return { ok: false, message: 'Not signed in.' };
+      const target = repairs.find((r) => r.id === repairId);
+      if (!target) return { ok: false, message: 'Repair ticket not found.' };
+      if (target.status === 'Resolved') {
+        return { ok: false, message: 'This ticket is already resolved.' };
+      }
+      if (!target.otpCode) {
+        return { ok: false, message: 'No closure OTP generated for this ticket yet.' };
+      }
+      if (enteredCode.trim() !== target.otpCode) {
+        return { ok: false, message: 'Incorrect OTP code. Please check and retry.' };
+      }
+      const path = `repairs/${repairId}`;
+      try {
+        await updateDoc(doc(db, path), {
+          status: 'Resolved',
+          nextStep: 'Closed',
+          updatedAt: serverTimestamp(),
+        });
+        return { ok: true, message: `${repairId} verified and marked Resolved.` };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [uid, repairs],
+  );
+
+  const updateRepairIssue = useCallback(
+    async (
+      repairId: string,
+      updates: { status: RepairStatus; visitWindow: string; technician: string },
+    ) => {
+      const target = repairs.find((r) => r.id === repairId);
+      if (!target) return;
+      const tech =
+        updates.technician && updates.technician !== 'Unassigned'
+          ? sanitize(updates.technician, 80)
+          : undefined;
+      const payload: Record<string, unknown> = {
+        status: updates.status,
+        nextStep: nextStepForStatus(updates.status, tech),
+        updatedAt: serverTimestamp(),
+      };
+      if (tech) payload.technician = tech;
+      if (updates.visitWindow.trim()) {
+        payload.visitWindow = sanitize(updates.visitWindow, 80);
+      }
+      if (
+        !target.otpCode &&
+        (updates.status === 'Awaiting OTP' || updates.status === 'Scheduled')
+      ) {
+        payload.otpCode = generateOtp();
+      }
+      const path = `repairs/${repairId}`;
+      try {
+        await updateDoc(doc(db, path), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+    },
+    [repairs],
+  );
+
+  const addCircular = useCallback(
+    async (
+      payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
+    ): Promise<Circular> => {
+      if (!uid || !profile) throw new Error('Complete your profile first.');
+      const id = makeShortCode('CIR');
+      const authorRoleLabel =
+        profile.role === 'supervisor'
+          ? 'Hostel Supervisor'
+          : profile.role === 'tutor'
+            ? 'Resident Tutor'
+            : 'Admin';
+      const created: Circular = {
+        ...payload,
+        id,
+        title: sanitize(payload.title, 100),
+        subtitle: sanitize(payload.subtitle, 120),
+        body: sanitize(payload.body, 600),
+        outageWindow: payload.outageWindow
+          ? sanitize(payload.outageWindow, 80)
+          : undefined,
+        date: isoFromToday(0),
+        authorUid: uid,
+        authorName: profile.name,
+        authorRole: authorRoleLabel,
+      };
+      const path = `circulars/${id}`;
+      try {
+        await setDoc(
+          doc(db, path),
+          stripUndefined({
+            ...created,
+            createdAt: serverTimestamp(),
+          }),
+        );
+        return created;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [uid, profile],
+  );
+
+  const deleteCircular = useCallback(async (circularId: string) => {
+    const path = `circulars/${circularId}`;
+    try {
+      await deleteDoc(doc(db, path));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }, []);
+
+  return {
+    profile,
+    profileLoading: uid !== null && !profileLoaded,
+    needsProfile: uid !== null && profileLoaded && profile === null,
+    isAdmin,
+    isStaffUser,
+    users,
+    technicians,
+    leaveRequests,
+    repairs,
+    messTokens,
+    weeklyMenu,
+    circulars,
+    createProfile,
+    updateMyProfile,
+    updateUserRecord,
+    deleteUserRecord,
+    addTechnician,
+    deleteTechnician,
+    toggleAutoPause,
+    redeemMessToken,
+    togglePauseMessToken,
+    resetMyMessTokens,
+    updateDayMenu,
+    submitLeaveRequest,
+    withdrawLeaveRequest,
+    markParentNotified,
+    updateLeaveStage,
+    submitRepairFault,
+    toggleRepairUpvote,
+    verifyRepairOtp,
+    updateRepairIssue,
+    addCircular,
+    deleteCircular,
+  };
+}

@@ -1,0 +1,1336 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ChevronDown,
+  FileText,
+  Info,
+  LogOut,
+  Megaphone,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  UserCircle,
+  Users,
+  Utensils,
+  Wrench,
+} from 'lucide-react';
+import { DAYS_OF_WEEK, formatDateRange, formatShortDate } from '../../lib/dates';
+import type {
+  BlockName,
+  Circular,
+  DayMessMenu,
+  LeaveRequest,
+  RepairIssue,
+  RepairStatus,
+  Role,
+  SupervisorSection,
+  Technician,
+  UserProfile,
+} from '../../types/unitel';
+import { PostCircularModal } from '../shared/PostCircularModal';
+import { StatusPill } from '../shared/StatusPill';
+import { UniTelLogo } from '../shared/UniTelLogo';
+
+interface HostelSupervisorViewProps {
+  profile: UserProfile;
+  users: UserProfile[];
+  technicians: Technician[];
+  leaveRequests: LeaveRequest[];
+  repairs: RepairIssue[];
+  weeklyMenu: DayMessMenu[];
+  circulars: Circular[];
+  onUpdateRepairIssue: (
+    repairId: string,
+    updates: { status: RepairStatus; visitWindow: string; technician: string },
+  ) => Promise<void>;
+  onUpdateUserRecord: (
+    targetUid: string,
+    updates: Partial<Omit<UserProfile, 'uid' | 'email' | 'messAutoPauseEnabled'>>,
+  ) => Promise<void>;
+  onDeleteUserRecord: (targetUid: string) => Promise<void>;
+  onAddTechnician: (payload: Omit<Technician, 'id'>) => Promise<Technician>;
+  onDeleteTechnician: (techId: string) => Promise<void>;
+  onUpdateDayMenu: (
+    day: DayMessMenu['day'],
+    meals: Pick<DayMessMenu, 'breakfast' | 'lunch' | 'snacks' | 'dinner'>,
+  ) => Promise<void>;
+  onResetMyMessTokens: () => Promise<void>;
+  onAddCircular: (
+    payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
+  ) => Promise<Circular>;
+  onDeleteCircular: (circularId: string) => Promise<void>;
+  onOpenProfile: () => void;
+  onSignOut: () => void;
+  onToast: (message: string, tone?: 'default' | 'error') => void;
+}
+
+type UnifiedRecord = {
+  id: string;
+  key: string;
+  type: 'Resident' | 'Leave' | 'Repair';
+  detail: string;
+  action: 'Edit' | 'View';
+};
+
+type InspectorMode =
+  | { kind: 'issue' }
+  | { kind: 'resident'; uid: string }
+  | { kind: 'leave'; leaveId: string };
+
+const BLOCK_FILTERS: ('All' | BlockName)[] = ['All', 'Block A', 'Block B', 'Block C'];
+const STATUS_FILTERS: ('All' | RepairStatus)[] = [
+  'All',
+  'Open',
+  'Scheduled',
+  'Awaiting OTP',
+  'Resolved',
+];
+
+export function HostelSupervisorView({
+  profile,
+  users,
+  technicians,
+  leaveRequests,
+  repairs,
+  weeklyMenu,
+  circulars,
+  onUpdateRepairIssue,
+  onUpdateUserRecord,
+  onDeleteUserRecord,
+  onAddTechnician,
+  onDeleteTechnician,
+  onUpdateDayMenu,
+  onResetMyMessTokens,
+  onAddCircular,
+  onDeleteCircular,
+  onOpenProfile,
+  onSignOut,
+  onToast,
+}: HostelSupervisorViewProps) {
+  const [section, setSection] = useState<SupervisorSection>('issues');
+  const [blockFilter, setBlockFilter] = useState<'All' | BlockName>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | RepairStatus>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedIssueId, setSelectedIssueId] = useState<string>('');
+  const [recordTypeFilter, setRecordTypeFilter] = useState<
+    'All' | UnifiedRecord['type']
+  >('All');
+  const [inspectorMode, setInspectorMode] = useState<InspectorMode>({ kind: 'issue' });
+  const [otpWarning, setOtpWarning] = useState<string | null>(null);
+  const [showNoticeModal, setShowNoticeModal] = useState(false);
+
+  // Add technician form
+  const [techName, setTechName] = useState('');
+  const [techSpecialty, setTechSpecialty] = useState('');
+  const [techPhone, setTechPhone] = useState('');
+
+  // Mess menu editor
+  const [editDay, setEditDay] = useState<DayMessMenu['day']>('Mon');
+  const selectedDayInfo =
+    DAYS_OF_WEEK.find((d) => d.day === editDay) ?? DAYS_OF_WEEK[0];
+  const currentMenuDay = weeklyMenu.find((m) => m.day === editDay) ?? null;
+  const [breakfastText, setBreakfastText] = useState('');
+  const [lunchText, setLunchText] = useState('');
+  const [snacksText, setSnacksText] = useState('');
+  const [dinnerText, setDinnerText] = useState('');
+
+  useEffect(() => {
+    setBreakfastText(currentMenuDay ? currentMenuDay.breakfast.join(', ') : '');
+    setLunchText(currentMenuDay ? currentMenuDay.lunch.join(', ') : '');
+    setSnacksText(currentMenuDay ? currentMenuDay.snacks.join(', ') : '');
+    setDinnerText(currentMenuDay ? currentMenuDay.dinner.join(', ') : '');
+  }, [
+    editDay,
+    currentMenuDay?.breakfast,
+    currentMenuDay?.lunch,
+    currentMenuDay?.snacks,
+    currentMenuDay?.dinner,
+  ]);
+
+  const techOptions = useMemo(() => {
+    const base = ['Unassigned'];
+    for (const t of technicians) {
+      base.push(`${t.name} (${t.specialty})`);
+    }
+    return base;
+  }, [technicians]);
+
+  const filteredIssues = useMemo(() => {
+    return repairs.filter((issue) => {
+      if (blockFilter !== 'All' && issue.block !== blockFilter) return false;
+      if (statusFilter !== 'All' && issue.status !== statusFilter) return false;
+      return true;
+    });
+  }, [repairs, blockFilter, statusFilter]);
+
+  const activeIssue =
+    filteredIssues.find((i) => i.id === selectedIssueId) ??
+    filteredIssues[0] ??
+    null;
+
+  const [draftStatus, setDraftStatus] = useState<RepairStatus>('Open');
+  const [draftWindow, setDraftWindow] = useState<string>('');
+  const [draftTech, setDraftTech] = useState<string>('Unassigned');
+
+  useEffect(() => {
+    if (activeIssue) {
+      setDraftStatus(activeIssue.status);
+      setDraftWindow(activeIssue.visitWindow ?? '');
+      setDraftTech(activeIssue.technician ?? 'Unassigned');
+      setOtpWarning(null);
+    }
+  }, [
+    activeIssue?.id,
+    activeIssue?.status,
+    activeIssue?.visitWindow,
+    activeIssue?.technician,
+  ]);
+
+  const editingUser =
+    inspectorMode.kind === 'resident'
+      ? users.find((u) => u.uid === inspectorMode.uid) ?? null
+      : null;
+
+  const [resName, setResName] = useState('');
+  const [resRole, setResRole] = useState<Role>('student');
+  const [resBlock, setResBlock] = useState<BlockName>('Block A');
+  const [resFloor, setResFloor] = useState(1);
+  const [resRoom, setResRoom] = useState('');
+  const [resPhone, setResPhone] = useState('');
+
+  useEffect(() => {
+    if (editingUser) {
+      setResName(editingUser.name);
+      setResRole(editingUser.role);
+      setResBlock(editingUser.block);
+      setResFloor(editingUser.floor);
+      setResRoom(editingUser.room);
+      setResPhone(editingUser.phone);
+    }
+  }, [editingUser?.uid]);
+
+  const viewingLeave =
+    inspectorMode.kind === 'leave'
+      ? leaveRequests.find((l) => l.id === inspectorMode.leaveId) ?? null
+      : null;
+
+  const handleSelectIssue = (issue: RepairIssue) => {
+    setSelectedIssueId(issue.id);
+    setInspectorMode({ kind: 'issue' });
+    setDraftStatus(issue.status);
+    setDraftWindow(issue.visitWindow ?? '');
+    setDraftTech(issue.technician ?? 'Unassigned');
+    setOtpWarning(null);
+  };
+
+  const handleSaveIssue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeIssue) return;
+    if (draftStatus === 'Resolved' && activeIssue.status !== 'Resolved') {
+      setOtpWarning(
+        'Student OTP required to resolve. Set status to "Awaiting OTP" and ask the resident to confirm.',
+      );
+      return;
+    }
+    setOtpWarning(null);
+    try {
+      await onUpdateRepairIssue(activeIssue.id, {
+        status: draftStatus,
+        visitWindow: draftWindow,
+        technician: draftTech,
+      });
+      onToast(`Saved ${activeIssue.id} (${draftStatus}).`);
+    } catch {
+      onToast('Could not save issue update. Please try again.', 'error');
+    }
+  };
+
+  const handleSaveResident = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    try {
+      await onUpdateUserRecord(editingUser.uid, {
+        name: resName.trim() || editingUser.name,
+        role: resRole,
+        block: resBlock,
+        floor: Number(resFloor) || 0,
+        room: resRoom.trim() || editingUser.room,
+        phone: resPhone.trim(),
+      });
+      onToast(`Updated account ${editingUser.name}.`);
+    } catch {
+      onToast('Could not update account. Please try again.', 'error');
+    }
+  };
+
+  const handleAddTech = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!techName.trim() || !techSpecialty.trim()) {
+      onToast('Enter both technician name and specialty.', 'error');
+      return;
+    }
+    try {
+      const created = await onAddTechnician({
+        name: techName.trim(),
+        specialty: techSpecialty.trim(),
+        phone: techPhone.trim(),
+      });
+      setTechName('');
+      setTechSpecialty('');
+      setTechPhone('');
+      onToast(`Added technician ${created.name}.`);
+    } catch {
+      onToast('Could not add technician. Please try again.', 'error');
+    }
+  };
+
+  const handleSaveMenu = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const splitCsv = (s: string) =>
+      s
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+    try {
+      await onUpdateDayMenu(editDay, {
+        breakfast: splitCsv(breakfastText),
+        lunch: splitCsv(lunchText),
+        snacks: splitCsv(snacksText),
+        dinner: splitCsv(dinnerText),
+      });
+      onToast(`Saved ${selectedDayInfo.fullName} mess menu.`);
+    } catch {
+      onToast('Could not save mess menu. Please try again.', 'error');
+    }
+  };
+
+  const unifiedRecords = useMemo<UnifiedRecord[]>(() => {
+    const residentRows: UnifiedRecord[] = users.map((u) => ({
+      id: u.collegeId,
+      key: `user-${u.uid}`,
+      type: 'Resident',
+      detail: `${u.name} • ${u.role} • ${u.block} / ${u.room}`,
+      action: 'Edit',
+    }));
+    const leaveRows: UnifiedRecord[] = leaveRequests.map((l) => ({
+      id: l.id,
+      key: `leave-${l.id}`,
+      type: 'Leave',
+      detail: `${l.studentName} • ${l.stage} • ${l.destination}`,
+      action: 'View',
+    }));
+    const repairRows: UnifiedRecord[] = repairs.map((r) => ({
+      id: r.id,
+      key: `repair-${r.id}`,
+      type: 'Repair',
+      detail: `${r.title} • ${r.status}`,
+      action: 'View',
+    }));
+    return [...residentRows, ...leaveRows, ...repairRows];
+  }, [users, leaveRequests, repairs]);
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return unifiedRecords.filter((rec) => {
+      if (
+        section === 'records' &&
+        recordTypeFilter !== 'All' &&
+        rec.type !== recordTypeFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        rec.id.toLowerCase().includes(q) ||
+        rec.type.toLowerCase().includes(q) ||
+        rec.detail.toLowerCase().includes(q)
+      );
+    });
+  }, [unifiedRecords, searchQuery, section, recordTypeFilter]);
+
+  const visibleRecords =
+    section === 'issues' && !searchQuery.trim()
+      ? filteredRecords.slice(0, 8)
+      : filteredRecords;
+
+  const openRepairCount = repairs.filter((r) => r.status !== 'Resolved').length;
+  const pendingLeaveCount = leaveRequests.filter(
+    (l) =>
+      l.stage === 'Submitted' ||
+      l.stage === 'Parent approval' ||
+      l.stage === 'Tutor review' ||
+      l.stage === 'Warden',
+  ).length;
+  const studentCount = users.filter((u) => u.role === 'student').length;
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
+      {/* Compact mobile top brand bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <UniTelLogo size="sm" showText />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label="Edit profile"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <UserCircle className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="hidden h-[68px] items-center border-b border-slate-100 px-5 lg:flex">
+          <UniTelLogo size="md" showText />
+        </div>
+
+        <div className="flex flex-1 flex-col p-3 lg:p-4">
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 lg:block">
+            WORKSPACE
+          </p>
+          <nav
+            aria-label="Hostel supervisor workspace"
+            className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+          >
+            {(
+              [
+                { id: 'issues', label: 'Open issues', icon: Wrench },
+                { id: 'records', label: 'Records', icon: FileText },
+                { id: 'mess', label: 'Mess menu', icon: Utensils },
+                { id: 'circulars', label: 'Circulars', icon: Megaphone },
+                { id: 'team', label: 'Users & Techs', icon: Users },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="hidden border-t border-slate-100 p-4 lg:block">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 cursor-pointer"
+          >
+            <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+              {profile.name}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500">Hostel Supervisor</p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-400">{profile.email}</p>
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+          <div>
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A]">
+              Hostel supervisor
+            </h1>
+            <p className="text-[12px] font-medium text-slate-500 lg:hidden">
+              {profile.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowNoticeModal(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+            <span>Post circular</span>
+          </button>
+        </div>
+
+        {/* Summary KPI strip */}
+        <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:grid-cols-4 sm:px-7">
+          {[
+            { label: 'Open repairs', value: openRepairCount },
+            { label: 'Pending leaves', value: pendingLeaveCount },
+            { label: 'Registered students', value: studentCount },
+            { label: 'Active circulars', value: circulars.length },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            >
+              <p className="text-[12px] font-medium text-slate-500">{stat.label}</p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <main className="grid flex-1 grid-cols-1 items-start gap-6 p-4 sm:p-7 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
+            {section === 'issues' && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                    Open issues
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <select
+                        aria-label="Filter issues by block"
+                        value={blockFilter}
+                        onChange={(e) =>
+                          setBlockFilter(e.target.value as 'All' | BlockName)
+                        }
+                        className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        {BLOCK_FILTERS.map((b) => (
+                          <option key={b} value={b}>
+                            Block: {b}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    </div>
+
+                    <div className="relative">
+                      <select
+                        aria-label="Filter issues by status"
+                        value={statusFilter}
+                        onChange={(e) =>
+                          setStatusFilter(e.target.value as 'All' | RepairStatus)
+                        }
+                        className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        {STATUS_FILTERS.map((s) => (
+                          <option key={s} value={s}>
+                            Status: {s}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <th className="px-5 py-2.5">Issue</th>
+                        <th className="px-4 py-2.5">Location</th>
+                        <th className="px-4 py-2.5">Status</th>
+                        <th className="px-5 py-2.5">Next step</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      {filteredIssues.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                          >
+                            No repair issues reported yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredIssues.map((issue) => {
+                          const selected =
+                            inspectorMode.kind === 'issue' &&
+                            activeIssue?.id === issue.id;
+                          return (
+                            <tr
+                              key={issue.id}
+                              onClick={() => handleSelectIssue(issue)}
+                              className={`cursor-pointer transition-colors ${
+                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                              }`}
+                            >
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A]">
+                                {issue.id} • {issue.title}
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-600">
+                                {issue.location}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <StatusPill status={issue.status} />
+                              </td>
+                              <td className="px-5 py-3.5 text-slate-600">
+                                {issue.nextStep}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {(section === 'issues' || section === 'records') && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                      Records
+                    </h2>
+                    {section === 'records' && (
+                      <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
+                        {(['All', 'Resident', 'Leave', 'Repair'] as const).map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => setRecordTypeFilter(type)}
+                            className={`rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                              recordTypeFilter === type
+                                ? 'bg-white text-[#3730A3] shadow-xs'
+                                : 'text-slate-500 hover:text-[#0F172A]'
+                            }`}
+                          >
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <label className="relative block w-full sm:w-52">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Find record..."
+                      className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <th className="px-5 py-2.5">Record</th>
+                        <th className="px-4 py-2.5">Type</th>
+                        <th className="px-4 py-2.5">Detail</th>
+                        <th className="px-5 py-2.5">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      {visibleRecords.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                          >
+                            No matching records yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        visibleRecords.map((rec) => (
+                          <tr key={rec.key} className="hover:bg-slate-50/80">
+                            <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
+                              {rec.id}
+                            </td>
+                            <td className="px-4 py-3.5 text-slate-600">{rec.type}</td>
+                            <td className="px-4 py-3.5 text-slate-600">{rec.detail}</td>
+                            <td className="px-5 py-3.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (rec.type === 'Repair') {
+                                    const match = repairs.find((r) => r.id === rec.id);
+                                    if (match) handleSelectIssue(match);
+                                  } else if (rec.type === 'Resident') {
+                                    const matchUser = users.find(
+                                      (u) => `user-${u.uid}` === rec.key,
+                                    );
+                                    if (matchUser) {
+                                      setInspectorMode({
+                                        kind: 'resident',
+                                        uid: matchUser.uid,
+                                      });
+                                    }
+                                  } else if (rec.type === 'Leave') {
+                                    setInspectorMode({ kind: 'leave', leaveId: rec.id });
+                                  }
+                                }}
+                                className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                              >
+                                {rec.action}
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {section === 'mess' && (
+              <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      Weekly mess menu editor
+                    </h2>
+                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      Separate items with commas. Saved menus sync live to all students.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await onResetMyMessTokens();
+                        onToast('Refreshed your meal tokens for today.');
+                      } catch {
+                        onToast('Could not refresh meal tokens.', 'error');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Refresh my tokens</span>
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 p-1">
+                  {DAYS_OF_WEEK.map((m) => (
+                    <button
+                      key={m.day}
+                      type="button"
+                      onClick={() => setEditDay(m.day)}
+                      className={`rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                        editDay === m.day
+                          ? 'bg-white text-[#3730A3] shadow-xs'
+                          : 'text-slate-500 hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {m.day}
+                    </button>
+                  ))}
+                </div>
+
+                <form onSubmit={handleSaveMenu} className="mt-4 space-y-3.5">
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-[#0F172A]">
+                      Breakfast
+                    </span>
+                    <input
+                      type="text"
+                      value={breakfastText}
+                      onChange={(e) => setBreakfastText(e.target.value)}
+                      placeholder="e.g., Idli, Sambar, Coconut Chutney, Coffee"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-[#0F172A]">Lunch</span>
+                    <input
+                      type="text"
+                      value={lunchText}
+                      onChange={(e) => setLunchText(e.target.value)}
+                      placeholder="e.g., Rice, Sambar, Rasam, Poriyal, Curd"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-[#0F172A]">Snacks</span>
+                    <input
+                      type="text"
+                      value={snacksText}
+                      onChange={(e) => setSnacksText(e.target.value)}
+                      placeholder="e.g., Sundal, Tea"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-[#0F172A]">Dinner</span>
+                    <input
+                      type="text"
+                      value={dinnerText}
+                      onChange={(e) => setDinnerText(e.target.value)}
+                      placeholder="e.g., Dosa, Chutney, Chapathi, Kurma"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    Save {selectedDayInfo.fullName} menu
+                  </button>
+                </form>
+              </section>
+            )}
+
+            {section === 'circulars' && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex items-center justify-between px-5 py-4">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Published circulars
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowNoticeModal(true)}
+                    className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                  >
+                    + New circular
+                  </button>
+                </div>
+                {circulars.length === 0 ? (
+                  <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                    No circulars published yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    {circulars.map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex items-start justify-between gap-4 px-5 py-4"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-[14px] font-semibold text-[#0F172A]">
+                              {c.title}
+                            </p>
+                            <StatusPill status={c.tag} />
+                          </div>
+                          <p className="text-[12.5px] text-slate-500">
+                            {c.subtitle} • {c.authorName} • {formatShortDate(c.date)}
+                          </p>
+                          <p className="text-[12.5px] leading-relaxed text-slate-600">
+                            {c.body}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${c.title}`}
+                          onClick={async () => {
+                            try {
+                              await onDeleteCircular(c.id);
+                              onToast(`Removed ${c.title}.`);
+                            } catch {
+                              onToast('Could not remove circular.', 'error');
+                            }
+                          }}
+                          className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {section === 'team' && (
+              <div className="space-y-6">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                  <div className="px-5 py-4">
+                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      Registered accounts &amp; roles
+                    </h2>
+                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      Promote signed-up `@psgitech.ac.in` accounts to Resident Tutor or
+                      Hostel Supervisor.
+                    </p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[540px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                          <th className="px-5 py-2.5">Name &amp; email</th>
+                          <th className="px-4 py-2.5">ID / Room</th>
+                          <th className="px-5 py-2.5">Role</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                        {users.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={3}
+                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            >
+                              No registered users yet.
+                            </td>
+                          </tr>
+                        ) : (
+                          users.map((u) => (
+                            <tr key={u.uid} className="hover:bg-slate-50/60">
+                              <td className="px-5 py-3">
+                                <p className="font-semibold text-[#0F172A]">{u.name}</p>
+                                <p className="text-[12px] text-slate-500">{u.email}</p>
+                              </td>
+                              <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                {u.collegeId} • {u.room}
+                              </td>
+                              <td className="px-5 py-3">
+                                <select
+                                  aria-label={`Role for ${u.name}`}
+                                  value={u.role}
+                                  onChange={async (e) => {
+                                    const nextRole = e.target.value as Role;
+                                    try {
+                                      await onUpdateUserRecord(u.uid, { role: nextRole });
+                                      onToast(`${u.name} updated to ${nextRole}.`);
+                                    } catch {
+                                      onToast('Could not update role.', 'error');
+                                    }
+                                  }}
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                                >
+                                  <option value="student">Student</option>
+                                  <option value="tutor">Resident Tutor</option>
+                                  <option value="supervisor">Hostel Supervisor</option>
+                                </select>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    Maintenance technicians
+                  </h2>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    Add real hostel electricians, plumbers, or carpenters for ticket
+                    assignment.
+                  </p>
+
+                  <form
+                    onSubmit={handleAddTech}
+                    className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_140px_auto]"
+                  >
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={techName}
+                      onChange={(e) => setTechName(e.target.value)}
+                      placeholder="Full name"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={techSpecialty}
+                      onChange={(e) => setTechSpecialty(e.target.value)}
+                      placeholder="Specialty (e.g., Plumbing)"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <input
+                      type="tel"
+                      maxLength={24}
+                      value={techPhone}
+                      onChange={(e) => setTechPhone(e.target.value)}
+                      placeholder="Phone"
+                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                    >
+                      Add
+                    </button>
+                  </form>
+
+                  <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                    {technicians.length === 0 ? (
+                      <p className="py-5 text-center text-[13px] text-slate-500">
+                        No technicians added yet.
+                      </p>
+                    ) : (
+                      technicians.map((t) => (
+                        <div
+                          key={t.id}
+                          className="flex items-center justify-between gap-3 py-3"
+                        >
+                          <div>
+                            <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                              {t.name}{' '}
+                              <span className="font-normal text-slate-500">
+                                • {t.specialty}
+                              </span>
+                            </p>
+                            {t.phone && (
+                              <p className="text-[12px] text-slate-400 tabular-nums">
+                                {t.phone}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${t.name}`}
+                            onClick={async () => {
+                              try {
+                                await onDeleteTechnician(t.id);
+                                onToast(`Removed ${t.name}.`);
+                              } catch {
+                                onToast('Could not remove technician.', 'error');
+                              }
+                            }}
+                            className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+              </div>
+            )}
+          </div>
+
+          <aside className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:sticky xl:top-6">
+            {inspectorMode.kind === 'resident' && editingUser ? (
+              <form onSubmit={handleSaveResident} className="space-y-3.5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                  <h2 className="text-[18px] font-bold text-[#0F172A] tabular-nums">
+                    {editingUser.collegeId}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setInspectorMode({ kind: 'issue' })}
+                    className="text-[12px] font-semibold text-slate-500 hover:text-[#0F172A] cursor-pointer"
+                  >
+                    Back
+                  </button>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-[12px] font-semibold text-[#0F172A]">Name</span>
+                  <input
+                    type="text"
+                    value={resName}
+                    onChange={(e) => setResName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[12px] font-semibold text-[#0F172A]">Role</span>
+                  <select
+                    value={resRole}
+                    onChange={(e) => setResRole(e.target.value as Role)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  >
+                    <option value="student">Student</option>
+                    <option value="tutor">Resident Tutor</option>
+                    <option value="supervisor">Hostel Supervisor</option>
+                  </select>
+                </label>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-[#0F172A]">Block</span>
+                    <select
+                      value={resBlock}
+                      onChange={(e) => setResBlock(e.target.value as BlockName)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    >
+                      <option value="Block A">Block A</option>
+                      <option value="Block B">Block B</option>
+                      <option value="Block C">Block C</option>
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[12px] font-semibold text-[#0F172A]">Floor</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={resFloor}
+                      onChange={(e) => setResFloor(Number(e.target.value))}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
+                  <input
+                    type="text"
+                    value={resRoom}
+                    onChange={(e) => setResRoom(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[12px] font-semibold text-[#0F172A]">Phone</span>
+                  <input
+                    type="text"
+                    value={resPhone}
+                    onChange={(e) => setResPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                >
+                  Save account
+                </button>
+
+                {editingUser.uid !== profile.uid && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const targetUid = editingUser.uid;
+                      const label = editingUser.name;
+                      try {
+                        await onDeleteUserRecord(targetUid);
+                        setInspectorMode({ kind: 'issue' });
+                        onToast(`Removed account ${label}.`);
+                      } catch {
+                        onToast('Could not remove account.', 'error');
+                      }
+                    }}
+                    className="w-full rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+                  >
+                    Remove account
+                  </button>
+                )}
+              </form>
+            ) : inspectorMode.kind === 'leave' && viewingLeave ? (
+              <div>
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                  <h2 className="text-[18px] font-bold text-[#0F172A] tabular-nums">
+                    Leave {viewingLeave.id}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setInspectorMode({ kind: 'issue' })}
+                    className="text-[12px] font-semibold text-slate-500 hover:text-[#0F172A] cursor-pointer"
+                  >
+                    Back
+                  </button>
+                </div>
+
+                <dl className="divide-y divide-slate-100 py-2 text-[13px]">
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-slate-500">Status</dt>
+                    <dd>
+                      <StatusPill status={viewingLeave.stage} />
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-slate-500">Student</dt>
+                    <dd className="text-right font-semibold text-[#0F172A]">
+                      {viewingLeave.studentName} ({viewingLeave.studentId})
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-slate-500">Dates</dt>
+                    <dd className="font-semibold text-[#0F172A] tabular-nums">
+                      {formatDateRange(viewingLeave.fromDate, viewingLeave.returnDate)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 py-2.5">
+                    <dt className="text-slate-500">Destination</dt>
+                    <dd className="text-right font-semibold text-[#0F172A]">
+                      {viewingLeave.destination}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 py-2.5">
+                    <dt className="text-slate-500">Reason</dt>
+                    <dd className="text-right font-semibold text-[#0F172A]">
+                      {viewingLeave.reason}
+                    </dd>
+                  </div>
+                  {(viewingLeave.parentName || viewingLeave.parentPhone) && (
+                    <div className="flex items-center justify-between gap-2 py-2.5">
+                      <dt className="text-slate-500">Parent</dt>
+                      <dd className="text-right font-semibold text-[#0F172A]">
+                        {viewingLeave.parentName || 'Guardian'}
+                        {viewingLeave.parentPhone && (
+                          <span className="block text-[11.5px] font-medium text-slate-500 tabular-nums">
+                            {viewingLeave.parentPhone}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2 py-2.5">
+                    <dt className="text-slate-500">Parent consent</dt>
+                    <dd className="text-right font-semibold">
+                      {viewingLeave.parentApproved ||
+                      viewingLeave.stage === 'Tutor review' ||
+                      viewingLeave.stage === 'Warden' ||
+                      viewingLeave.stage === 'Approved' ? (
+                        <span className="text-[#065F46]">Confirmed</span>
+                      ) : (
+                        <span className="text-[#9A3412]">Pending</span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                {viewingLeave.tutorNote && (
+                  <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[12px] text-slate-600">
+                    {viewingLeave.tutorNote}
+                  </p>
+                )}
+              </div>
+            ) : activeIssue ? (
+              <form onSubmit={handleSaveIssue} className="space-y-4">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+                  <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#0F172A] tabular-nums">
+                    Issue {activeIssue.id}
+                  </h2>
+                  <StatusPill status={activeIssue.status} />
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-[12.5px] font-semibold text-[#0F172A]">Fault</p>
+                  <p className="text-[13.5px] text-slate-600">
+                    {activeIssue.title} [{activeIssue.location}]
+                  </p>
+                  <p className="text-[12px] text-slate-400">
+                    Reported by {activeIssue.reportedByName} ({activeIssue.reportedById})
+                  </p>
+                </div>
+
+                <label className="block space-y-1.5">
+                  <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                    Technician
+                  </span>
+                  <div className="relative">
+                    <select
+                      value={draftTech}
+                      onChange={(e) => setDraftTech(e.target.value)}
+                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-9 text-[13.5px] text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                    >
+                      {techOptions.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  </div>
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                    Status
+                  </span>
+                  <div className="relative">
+                    <select
+                      value={draftStatus}
+                      onChange={(e) => {
+                        setDraftStatus(e.target.value as RepairStatus);
+                        setOtpWarning(null);
+                      }}
+                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-9 text-[13.5px] text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                    >
+                      <option value="Open">Open</option>
+                      <option value="Scheduled">Scheduled</option>
+                      <option value="Awaiting OTP">Awaiting OTP</option>
+                      <option value="Resolved">Resolved</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  </div>
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="text-[12.5px] font-semibold text-[#0F172A]">
+                    Visit window
+                  </span>
+                  <input
+                    type="text"
+                    value={draftWindow}
+                    onChange={(e) => setDraftWindow(e.target.value)}
+                    placeholder="Date / Time"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                  />
+                </label>
+
+                <div className="flex items-start gap-2 rounded-xl bg-[#EEF2FF] px-3 py-2.5 text-[12px] font-medium text-[#3730A3]">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
+                  <span>
+                    Student OTP required to resolve
+                    {activeIssue.otpCode && activeIssue.status !== 'Resolved'
+                      ? ` • Code: ${activeIssue.otpCode}`
+                      : ''}
+                  </span>
+                </div>
+
+                {otpWarning && (
+                  <p className="rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-[#BE123C]">
+                    {otpWarning}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#0F172A] py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                >
+                  Save update
+                </button>
+              </form>
+            ) : (
+              <p className="text-[13px] text-slate-500">
+                Select an issue or record to inspect details.
+              </p>
+            )}
+          </aside>
+        </main>
+      </div>
+
+      <PostCircularModal
+        open={showNoticeModal}
+        issuerLabel={profile.name}
+        onClose={() => setShowNoticeModal(false)}
+        onPublish={onAddCircular}
+        onPublished={(created) => {
+          onToast(
+            created.isOutage
+              ? `Outage alert "${created.title}" published.`
+              : `Circular "${created.title}" published.`,
+          );
+        }}
+      />
+    </div>
+  );
+}

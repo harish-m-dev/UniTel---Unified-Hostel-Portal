@@ -1,0 +1,6 @@
+{
+  "name": "UniTel",
+  "description": "Unified hostel management app for students, resident tutors, and hostel supervisors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

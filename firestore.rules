@@ -1,0 +1,435 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Primitives
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPsgEmail() {
+      return request.auth.token.email is string &&
+        request.auth.token.email.lower().matches('^[^@\\s]+@psgitech\\.ac\\.in$');
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true && isPsgEmail();
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == '26z163@psgitech.ac.in';
+    }
+
+    function hasUserDoc() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isTutor() {
+      return isVerifiedUser() && (isAdmin() || (hasUserDoc() && getUserRole() == 'tutor'));
+    }
+
+    function isSupervisor() {
+      return isVerifiedUser() && (isAdmin() || (hasUserDoc() && getUserRole() == 'supervisor'));
+    }
+
+    function isStaff() {
+      return isTutor() || isSupervisor();
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() >= 8 && val.size() <= 16 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'collegeId', 'name', 'role', 'block', 'floor', 'room', 'department', 'year', 'phone', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'collegeId', 'name', 'role', 'block', 'floor', 'room', 'department', 'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidString(data.email, 5, 160) &&
+        isValidId(data.collegeId) &&
+        isValidString(data.name, 1, 80) &&
+        (data.role in ['student', 'tutor', 'supervisor']) &&
+        (data.block in ['Block A', 'Block B', 'Block C']) &&
+        (data.floor is number && data.floor >= 0 && data.floor <= 10) &&
+        isValidString(data.room, 1, 20) &&
+        isValidString(data.department, 1, 80) &&
+        (data.year is number && data.year >= 0 && data.year <= 6) &&
+        isValidString(data.phone, 0, 24) &&
+        isOptionalString(data, 'parentName', 80) &&
+        isValidString(data.parentPhone, 0, 24) &&
+        data.messAutoPauseEnabled is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeave(data) {
+      return data.keys().hasAll(['id', 'studentUid', 'studentId', 'studentName', 'studentRoom', 'fromDate', 'returnDate', 'departureTime', 'returnTime', 'destination', 'reason', 'stage', 'submittedOn', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'studentUid', 'studentId', 'studentName', 'studentRoom', 'fromDate', 'returnDate', 'departureTime', 'returnTime', 'destination', 'reason', 'stage', 'submittedOn', 'parentName', 'parentPhone', 'parentNotifiedAt', 'parentApproved', 'tutorNote', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.studentUid) &&
+        isValidId(data.studentId) &&
+        isValidString(data.studentName, 1, 80) &&
+        isValidString(data.studentRoom, 1, 20) &&
+        isIsoDate(data.fromDate) &&
+        isIsoDate(data.returnDate) &&
+        isValidString(data.departureTime, 4, 10) &&
+        isValidString(data.returnTime, 4, 10) &&
+        isValidString(data.destination, 1, 120) &&
+        isValidString(data.reason, 1, 160) &&
+        (data.stage in ['Submitted', 'Parent approval', 'Tutor review', 'Warden', 'Approved', 'Declined']) &&
+        isIsoDate(data.submittedOn) &&
+        isOptionalString(data, 'parentName', 80) &&
+        isOptionalString(data, 'parentPhone', 24) &&
+        isOptionalString(data, 'parentNotifiedAt', 32) &&
+        (!('parentApproved' in data) || data.parentApproved is bool) &&
+        isOptionalString(data, 'tutorNote', 280) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRepair(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'block', 'location', 'reportedByUid', 'reportedById', 'reportedByName', 'isShared', 'upvotes', 'upvotedBy', 'status', 'nextStep', 'createdOn', 'description', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'category', 'block', 'location', 'reportedByUid', 'reportedById', 'reportedByName', 'isShared', 'upvotes', 'upvotedBy', 'status', 'technician', 'visitWindow', 'nextStep', 'otpCode', 'createdOn', 'description', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.title, 1, 80) &&
+        (data.category in ['Plumbing', 'Electrical', 'Carpentry', 'Other']) &&
+        (data.block in ['Block A', 'Block B', 'Block C']) &&
+        isValidString(data.location, 1, 80) &&
+        isValidId(data.reportedByUid) &&
+        isValidId(data.reportedById) &&
+        isValidString(data.reportedByName, 1, 80) &&
+        data.isShared is bool &&
+        (data.upvotes is number && data.upvotes >= 0 && data.upvotes <= 10000) &&
+        isBoundedStringList(data.upvotedBy, 500) &&
+        (data.status in ['Open', 'Scheduled', 'Awaiting OTP', 'Resolved']) &&
+        isOptionalString(data, 'technician', 80) &&
+        isOptionalString(data, 'visitWindow', 80) &&
+        isValidString(data.nextStep, 1, 60) &&
+        isOptionalString(data, 'otpCode', 8) &&
+        isIsoDate(data.createdOn) &&
+        isValidString(data.description, 1, 400) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessToken(data) {
+      return data.keys().hasAll(['id', 'studentUid', 'date', 'meal', 'timing', 'status', 'tokenCode', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'studentUid', 'date', 'meal', 'timing', 'status', 'tokenCode', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.studentUid) &&
+        isIsoDate(data.date) &&
+        (data.meal in ['Breakfast', 'Lunch', 'Dinner']) &&
+        isValidString(data.timing, 1, 40) &&
+        (data.status in ['Used', 'Available', 'Upcoming', 'Paused']) &&
+        isValidId(data.tokenCode) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDayMenu(data) {
+      return data.keys().hasAll(['day', 'fullName', 'breakfast', 'lunch', 'snacks', 'dinner', 'updatedAt']) &&
+        data.keys().hasOnly(['day', 'fullName', 'breakfast', 'lunch', 'snacks', 'dinner', 'updatedAt']) &&
+        (data.day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) &&
+        isValidString(data.fullName, 3, 16) &&
+        isBoundedStringList(data.breakfast, 12) &&
+        isBoundedStringList(data.lunch, 12) &&
+        isBoundedStringList(data.snacks, 12) &&
+        isBoundedStringList(data.dinner, 12) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCircular(data) {
+      return data.keys().hasAll(['id', 'title', 'subtitle', 'body', 'tag', 'icon', 'date', 'authorUid', 'authorName', 'authorRole', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'title', 'subtitle', 'body', 'tag', 'icon', 'date', 'isOutage', 'outageWindow', 'authorUid', 'authorName', 'authorRole', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.title, 1, 100) &&
+        isValidString(data.subtitle, 1, 120) &&
+        isValidString(data.body, 1, 600) &&
+        (data.tag in ['Pinned', 'New', 'Fixed', 'Outage', 'Info']) &&
+        (data.icon in ['doc', 'users', 'utensils', 'alert', 'clock']) &&
+        isIsoDate(data.date) &&
+        (!('isOutage' in data) || data.isOutage is bool) &&
+        isOptionalString(data, 'outageWindow', 80) &&
+        isValidId(data.authorUid) &&
+        isValidString(data.authorName, 1, 80) &&
+        isValidString(data.authorRole, 1, 40) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTechnician(data) {
+      return data.keys().hasAll(['id', 'name', 'specialty', 'phone', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'specialty', 'phone', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidString(data.name, 1, 80) &&
+        isValidString(data.specialty, 1, 60) &&
+        isValidString(data.phone, 0, 24) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Shared Users Collection (RBAC Role Authority)
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isVerifiedUser() && (request.auth.uid == uid || isStaff());
+      allow list: if isStaff();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        request.auth.uid == uid &&
+        isValidUser(incoming()) &&
+        incoming().uid == uid &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
+        (incoming().role == 'student' || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            request.auth.uid == uid &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'collegeId', 'name', 'block', 'floor', 'room',
+              'department', 'year', 'phone', 'parentName', 'parentPhone',
+              'messAutoPauseEnabled', 'updatedAt'
+            ])
+          ) ||
+          (
+            isSupervisor() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'collegeId', 'name', 'role', 'block', 'floor', 'room',
+              'department', 'year', 'phone', 'parentName', 'parentPhone', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSupervisor() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Shared Leave Requests
+    // ------------------------------------------------------------------
+    match /leaves/{leaveId} {
+      allow get: if isVerifiedUser() && isValidId(leaveId) && (
+        existing().studentUid == request.auth.uid || isStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        isStaff() || existing().studentUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(leaveId) &&
+        isValidLeave(incoming()) &&
+        incoming().id == leaveId &&
+        incoming().studentUid == request.auth.uid &&
+        (incoming().stage in ['Parent approval', 'Tutor review']) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(leaveId) &&
+        isValidLeave(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isStaff() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'tutorNote', 'parentApproved', 'parentNotifiedAt', 'updatedAt'])
+          ) ||
+          (
+            existing().studentUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['parentNotifiedAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(leaveId) && (
+        isSupervisor() ||
+        (existing().studentUid == request.auth.uid && existing().stage in ['Submitted', 'Parent approval', 'Tutor review'])
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Shared Repairs & Maintenance Tickets
+    // ------------------------------------------------------------------
+    match /repairs/{repairId} {
+      allow get: if isVerifiedUser() && isValidId(repairId) && (
+        existing().isShared == true || existing().reportedByUid == request.auth.uid || isStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        isStaff() || existing().isShared == true || existing().reportedByUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(repairId) &&
+        isValidRepair(incoming()) &&
+        incoming().id == repairId &&
+        incoming().reportedByUid == request.auth.uid &&
+        incoming().status == 'Open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(repairId) &&
+        isValidRepair(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().reportedByUid == existing().reportedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'Resolved' &&
+        (
+          (
+            isStaff() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'technician', 'visitWindow', 'nextStep', 'otpCode', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().isShared == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'upvotedBy', 'updatedAt'])
+          ) ||
+          (
+            existing().reportedByUid == request.auth.uid &&
+            incoming().status == 'Resolved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'nextStep', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(repairId) && (
+        isSupervisor() ||
+        (existing().reportedByUid == request.auth.uid && existing().status == 'Open')
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Per-Student Daily Mess Tokens (QR Simulation)
+    // ------------------------------------------------------------------
+    match /messTokens/{tokenId} {
+      allow get: if isVerifiedUser() && isValidId(tokenId) && (
+        existing().studentUid == request.auth.uid || isStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        isStaff() || existing().studentUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(tokenId) &&
+        isValidMessToken(incoming()) &&
+        incoming().id == tokenId &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(tokenId) &&
+        isValidMessToken(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().date == existing().date &&
+        incoming().meal == existing().meal &&
+        incoming().updatedAt == request.time &&
+        (existing().studentUid == request.auth.uid || isStaff()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'timing', 'updatedAt']);
+
+      allow delete: if isSupervisor() && isValidId(tokenId);
+    }
+
+    // ------------------------------------------------------------------
+    // Shared Weekly Mess Menu
+    // ------------------------------------------------------------------
+    match /menu/{day} {
+      allow get, list: if isVerifiedUser();
+
+      allow create, update: if isSupervisor() &&
+        isValidId(day) &&
+        isValidDayMenu(incoming()) &&
+        incoming().day == day &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isSupervisor() && isValidId(day);
+    }
+
+    // ------------------------------------------------------------------
+    // Shared Circulars, Alerts & Outages
+    // ------------------------------------------------------------------
+    match /circulars/{circularId} {
+      allow get, list: if isVerifiedUser();
+
+      allow create: if isStaff() &&
+        isValidId(circularId) &&
+        isValidCircular(incoming()) &&
+        incoming().id == circularId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isStaff() &&
+        isValidId(circularId) &&
+        isValidCircular(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'body', 'tag', 'icon', 'isOutage', 'outageWindow'
+        ]);
+
+      allow delete: if isStaff() && isValidId(circularId);
+    }
+
+    // ------------------------------------------------------------------
+    // Maintenance Technician Directory
+    // ------------------------------------------------------------------
+    match /technicians/{techId} {
+      allow get, list: if isVerifiedUser();
+
+      allow create, update: if isSupervisor() &&
+        isValidId(techId) &&
+        isValidTechnician(incoming()) &&
+        incoming().id == techId &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isSupervisor() && isValidId(techId);
+    }
+  }
+}

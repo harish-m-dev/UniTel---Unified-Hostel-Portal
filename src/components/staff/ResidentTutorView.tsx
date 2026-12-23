@@ -1,0 +1,949 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CalendarArrowUp,
+  ChevronDown,
+  List,
+  LogOut,
+  Megaphone,
+  MessageCircle,
+  MessageSquare,
+  Plus,
+  Search,
+  Trash2,
+  UserCircle,
+} from 'lucide-react';
+import { formatDateRange, formatShortDate } from '../../lib/dates';
+import {
+  buildLeaveParentMessage,
+  getSmsUrl,
+  getWhatsAppUrl,
+} from '../../lib/parentAlerts';
+import type {
+  Circular,
+  LeaveRequest,
+  LeaveStage,
+  RepairIssue,
+  RepairStatus,
+  Technician,
+  TutorSection,
+  UserProfile,
+} from '../../types/unitel';
+import { PostCircularModal } from '../shared/PostCircularModal';
+import { StatusPill } from '../shared/StatusPill';
+import { UniTelLogo } from '../shared/UniTelLogo';
+
+interface ResidentTutorViewProps {
+  profile: UserProfile;
+  users: UserProfile[];
+  technicians: Technician[];
+  leaveRequests: LeaveRequest[];
+  repairs: RepairIssue[];
+  circulars: Circular[];
+  onMarkParentNotified: (leaveId: string) => Promise<void>;
+  onUpdateLeaveStage: (
+    leaveId: string,
+    stage: LeaveStage,
+    tutorNote?: string,
+  ) => Promise<void>;
+  onUpdateRepairIssue: (
+    repairId: string,
+    updates: { status: RepairStatus; visitWindow: string; technician: string },
+  ) => Promise<void>;
+  onAddCircular: (
+    payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
+  ) => Promise<Circular>;
+  onDeleteCircular: (circularId: string) => Promise<void>;
+  onOpenProfile: () => void;
+  onSignOut: () => void;
+  onToast: (message: string, tone?: 'default' | 'error') => void;
+}
+
+const LEAVE_FILTER_OPTIONS = [
+  'Pending',
+  'All',
+  'Submitted',
+  'Parent approval',
+  'Tutor review',
+  'Warden',
+  'Approved',
+  'Declined',
+] as const;
+
+export function ResidentTutorView({
+  profile,
+  users,
+  technicians,
+  leaveRequests,
+  repairs,
+  circulars,
+  onMarkParentNotified,
+  onUpdateLeaveStage,
+  onUpdateRepairIssue,
+  onAddCircular,
+  onDeleteCircular,
+  onOpenProfile,
+  onSignOut,
+  onToast,
+}: ResidentTutorViewProps) {
+  const [section, setSection] = useState<TutorSection>('leave');
+  const [statusFilter, setStatusFilter] =
+    useState<(typeof LEAVE_FILTER_OPTIONS)[number]>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLeaveId, setSelectedLeaveId] = useState<string>('');
+  const [selectedComplaintId, setSelectedComplaintId] = useState<string>('');
+  const [noteInput, setNoteInput] = useState('');
+  const [selectedTech, setSelectedTech] = useState('');
+  const [showNoticeModal, setShowNoticeModal] = useState(false);
+
+  const userByUid = useMemo(() => new Map(users.map((u) => [u.uid, u])), [users]);
+
+  const filteredLeaves = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return leaveRequests.filter((r) => {
+      if (statusFilter === 'Pending') {
+        if (
+          r.stage !== 'Submitted' &&
+          r.stage !== 'Parent approval' &&
+          r.stage !== 'Tutor review' &&
+          r.stage !== 'Warden'
+        ) {
+          return false;
+        }
+      } else if (statusFilter !== 'All' && r.stage !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        r.id.toLowerCase().includes(q) ||
+        r.studentId.toLowerCase().includes(q) ||
+        r.studentName.toLowerCase().includes(q) ||
+        r.destination.toLowerCase().includes(q)
+      );
+    });
+  }, [leaveRequests, statusFilter, searchQuery]);
+
+  const activeLeave =
+    filteredLeaves.find((r) => r.id === selectedLeaveId) ??
+    filteredLeaves[0] ??
+    null;
+
+  useEffect(() => {
+    setNoteInput(activeLeave?.tutorNote ?? '');
+  }, [activeLeave?.id, activeLeave?.tutorNote]);
+
+  const activeLeaveUser = activeLeave ? userByUid.get(activeLeave.studentUid) : undefined;
+
+  const visibleComplaints =
+    section === 'complaints'
+      ? repairs
+      : repairs.filter((r) => r.status !== 'Resolved').slice(0, 5);
+
+  const activeComplaint =
+    repairs.find((r) => r.id === selectedComplaintId) ?? repairs[0] ?? null;
+
+  useEffect(() => {
+    setSelectedTech(
+      activeComplaint?.technician ??
+        (technicians[0] ? `${technicians[0].name} (${technicians[0].specialty})` : 'Unassigned'),
+    );
+  }, [activeComplaint?.id, activeComplaint?.technician, technicians]);
+
+  const pendingLeaveCount = leaveRequests.filter(
+    (l) =>
+      l.stage === 'Submitted' ||
+      l.stage === 'Parent approval' ||
+      l.stage === 'Tutor review' ||
+      l.stage === 'Warden',
+  ).length;
+  const openComplaintCount = repairs.filter((r) => r.status !== 'Resolved').length;
+  const activeOutages = circulars.filter((c) => c.isOutage);
+
+  const activeParentPhone = (
+    activeLeave?.parentPhone ||
+    activeLeaveUser?.parentPhone ||
+    ''
+  ).trim();
+  const activeParentName = (
+    activeLeave?.parentName ||
+    activeLeaveUser?.parentName ||
+    ''
+  ).trim();
+  const activeParentMessage = activeLeave
+    ? buildLeaveParentMessage(
+        {
+          ...activeLeave,
+          parentName: activeParentName || undefined,
+        },
+        activeLeave.stage === 'Approved'
+          ? 'approved'
+          : activeLeave.stage === 'Declined'
+            ? 'declined'
+            : 'request',
+      )
+    : '';
+
+  const handleApprove = async () => {
+    if (!activeLeave) return;
+    try {
+      if (activeLeave.stage === 'Submitted') {
+        await onUpdateLeaveStage(activeLeave.id, 'Parent approval', noteInput);
+        onToast(`${activeLeave.id} moved to Parent approval.`);
+      } else if (activeLeave.stage === 'Parent approval') {
+        await onUpdateLeaveStage(
+          activeLeave.id,
+          'Tutor review',
+          noteInput || `Parent approval confirmed by ${profile.name}.`,
+        );
+        onToast(`${activeLeave.id} parent approval confirmed.`);
+      } else if (activeLeave.stage === 'Tutor review') {
+        await onUpdateLeaveStage(
+          activeLeave.id,
+          'Warden',
+          noteInput || `Recommended by ${profile.name}.`,
+        );
+        onToast(`${activeLeave.id} forwarded to Warden.`);
+      } else {
+        await onUpdateLeaveStage(
+          activeLeave.id,
+          'Approved',
+          noteInput || `Approved by ${profile.name}.`,
+        );
+        onToast(`${activeLeave.id} approved.`);
+      }
+    } catch {
+      onToast('Could not update leave request. Please try again.', 'error');
+    }
+  };
+
+  const handleDecline = async () => {
+    if (!activeLeave) return;
+    try {
+      await onUpdateLeaveStage(
+        activeLeave.id,
+        'Declined',
+        noteInput || `Declined by ${profile.name}.`,
+      );
+      onToast(`${activeLeave.id} declined.`);
+    } catch {
+      onToast('Could not decline leave request. Please try again.', 'error');
+    }
+  };
+
+  const handleReopen = async () => {
+    if (!activeLeave) return;
+    try {
+      await onUpdateLeaveStage(activeLeave.id, 'Tutor review', noteInput);
+      onToast(`${activeLeave.id} reopened for review.`);
+    } catch {
+      onToast('Could not reopen leave request. Please try again.', 'error');
+    }
+  };
+
+  const handleScheduleComplaint = async () => {
+    if (!activeComplaint) return;
+    try {
+      await onUpdateRepairIssue(activeComplaint.id, {
+        status: 'Scheduled',
+        technician: selectedTech || 'Unassigned',
+        visitWindow: 'Scheduled by tutor',
+      });
+      onToast(`${activeComplaint.id} marked Scheduled.`);
+    } catch {
+      onToast('Could not update complaint status. Please try again.', 'error');
+    }
+  };
+
+  const handleMarkAwaitingOtp = async () => {
+    if (!activeComplaint) return;
+    try {
+      await onUpdateRepairIssue(activeComplaint.id, {
+        status: 'Awaiting OTP',
+        technician: activeComplaint.technician ?? 'Unassigned',
+        visitWindow: activeComplaint.visitWindow ?? 'Today',
+      });
+      onToast(`${activeComplaint.id} marked Awaiting OTP.`);
+    } catch {
+      onToast('Could not update complaint status. Please try again.', 'error');
+    }
+  };
+
+  const handleDeleteNotice = async (circular: Circular) => {
+    try {
+      await onDeleteCircular(circular.id);
+      onToast(`Removed ${circular.title}.`);
+    } catch {
+      onToast('Could not remove circular. Please try again.', 'error');
+    }
+  };
+
+  const approveButtonLabel =
+    activeLeave?.stage === 'Submitted'
+      ? 'Send to parent'
+      : activeLeave?.stage === 'Parent approval'
+        ? 'Parent approved'
+        : activeLeave?.stage === 'Tutor review'
+          ? 'Approve'
+          : 'Final approve';
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
+      {/* Compact mobile top brand bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <UniTelLogo size="sm" showText />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label="Edit profile"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <UserCircle className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="hidden h-[68px] items-center border-b border-slate-100 px-5 lg:flex">
+          <UniTelLogo size="md" showText />
+        </div>
+
+        <div className="flex flex-1 flex-col p-3 lg:p-4">
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 lg:block">
+            WORKSPACE
+          </p>
+          <nav
+            aria-label="Resident tutor workspace"
+            className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+          >
+            {(
+              [
+                { id: 'leave', label: 'Leave requests', icon: CalendarArrowUp },
+                { id: 'complaints', label: 'Open complaints', icon: List },
+                { id: 'circulars', label: 'Circulars & alerts', icon: Megaphone },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="hidden border-t border-slate-100 p-4 lg:block">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 cursor-pointer"
+          >
+            <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+              {profile.name}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500">Resident Tutor</p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-400">{profile.email}</p>
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+          <div>
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A]">
+              Resident tutor
+            </h1>
+            <p className="text-[12px] font-medium text-slate-500 lg:hidden">
+              {profile.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowNoticeModal(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+            <span>Issue circular</span>
+          </button>
+        </div>
+
+        {/* Summary KPI strip */}
+        <div className="grid grid-cols-2 gap-3 px-4 pt-5 sm:grid-cols-4 sm:px-7">
+          {[
+            { label: 'Pending leaves', value: pendingLeaveCount },
+            { label: 'Open complaints', value: openComplaintCount },
+            { label: 'Active outages', value: activeOutages.length },
+            { label: 'Circulars', value: circulars.length },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            >
+              <p className="text-[12px] font-medium text-slate-500">{stat.label}</p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <main className="grid flex-1 grid-cols-1 items-start gap-6 p-4 sm:p-7 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
+            {section === 'leave' && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                    Leave requests
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="relative block">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search..."
+                        className="w-36 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                      />
+                    </label>
+                    <div className="relative">
+                      <select
+                        aria-label="Filter leave requests by status"
+                        value={statusFilter}
+                        onChange={(e) =>
+                          setStatusFilter(
+                            e.target.value as (typeof LEAVE_FILTER_OPTIONS)[number],
+                          )
+                        }
+                        className="appearance-none rounded-xl border border-indigo-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-[#3730A3] outline-none focus:border-[#3730A3] cursor-pointer"
+                      >
+                        {LEAVE_FILTER_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            Status: {opt}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#3730A3]" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <th className="px-5 py-2.5">Request</th>
+                        <th className="px-4 py-2.5">Student</th>
+                        <th className="px-4 py-2.5">Leave dates</th>
+                        <th className="px-5 py-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      {filteredLeaves.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                          >
+                            No leave requests yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredLeaves.map((req) => {
+                          const selected = activeLeave?.id === req.id;
+                          return (
+                            <tr
+                              key={req.id}
+                              onClick={() => setSelectedLeaveId(req.id)}
+                              className={`cursor-pointer transition-colors ${
+                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                              }`}
+                            >
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
+                                {req.id}
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-600">
+                                {req.studentName}{' '}
+                                <span className="text-slate-400">({req.studentId})</span>
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-600 tabular-nums">
+                                {formatDateRange(req.fromDate, req.returnDate)}
+                              </td>
+                              <td className="px-5 py-3.5">
+                                <StatusPill status={req.stage} />
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {(section === 'leave' || section === 'complaints') && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex items-center justify-between gap-3 px-5 py-4">
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                    Open complaints
+                  </h2>
+                  <span className="text-[12px] font-medium text-slate-400 tabular-nums">
+                    {visibleComplaints.length} shown
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <th className="px-5 py-2.5">Issue</th>
+                        <th className="px-4 py-2.5">Location</th>
+                        <th className="px-4 py-2.5">Status</th>
+                        <th className="px-5 py-2.5">Follow-up</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      {visibleComplaints.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                          >
+                            No open complaints right now.
+                          </td>
+                        </tr>
+                      ) : (
+                        visibleComplaints.map((issue) => {
+                          const selected =
+                            section === 'complaints' &&
+                            activeComplaint?.id === issue.id;
+                          return (
+                            <tr
+                              key={issue.id}
+                              onClick={() => {
+                                setSelectedComplaintId(issue.id);
+                                if (section !== 'complaints') setSection('complaints');
+                              }}
+                              className={`cursor-pointer transition-colors ${
+                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                              }`}
+                            >
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A]">
+                                {issue.id} • {issue.title}
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-600">
+                                {issue.location}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <StatusPill status={issue.status} />
+                              </td>
+                              <td className="px-5 py-3.5 text-slate-600 tabular-nums">
+                                {issue.visitWindow
+                                  ? issue.visitWindow
+                                  : issue.isShared
+                                    ? `${issue.upvotes} upvote${issue.upvotes === 1 ? '' : 's'}`
+                                    : issue.nextStep}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {section === 'circulars' && (
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+                  <div>
+                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                      Circulars, alerts &amp; outages
+                    </h2>
+                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      Notices issued here appear live on every student&apos;s home screen.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowNoticeModal(true)}
+                    className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                  >
+                    + New notice
+                  </button>
+                </div>
+
+                {circulars.length === 0 ? (
+                  <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                    No circulars published yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    {circulars.map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex items-start justify-between gap-4 px-5 py-4"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-[14px] font-semibold text-[#0F172A]">
+                              {c.title}
+                            </p>
+                            <StatusPill status={c.tag} />
+                          </div>
+                          <p className="text-[12.5px] text-slate-500">
+                            {c.subtitle} • {c.authorName} • {formatShortDate(c.date)}
+                          </p>
+                          <p className="text-[12.5px] leading-relaxed text-slate-600">
+                            {c.body}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${c.title}`}
+                          onClick={() => handleDeleteNotice(c)}
+                          className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+
+          <aside className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:sticky xl:top-6">
+            {section === 'circulars' ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-3.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#BE123C]">
+                    <AlertTriangle className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-[16px] font-bold text-[#0F172A]">
+                      Active outages
+                    </h2>
+                    <p className="text-[12px] text-slate-500 tabular-nums">
+                      {activeOutages.length} currently broadcast
+                    </p>
+                  </div>
+                </div>
+
+                {activeOutages.length === 0 ? (
+                  <p className="rounded-xl bg-slate-50 p-3 text-[12.5px] text-slate-600">
+                    No active outage alerts right now. Publish an outage notice to pin an
+                    alert banner across student dashboards.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {activeOutages.map((o) => (
+                      <div
+                        key={o.id}
+                        className="rounded-xl border border-rose-100 bg-[#FFF1F2] p-3"
+                      >
+                        <p className="text-[13px] font-semibold text-[#0F172A]">
+                          {o.title}
+                        </p>
+                        <p className="mt-0.5 text-[12px] font-medium text-[#BE123C]">
+                          {o.outageWindow || o.subtitle}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowNoticeModal(true)}
+                  className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                >
+                  Issue circular or outage
+                </button>
+              </div>
+            ) : section === 'leave' && activeLeave ? (
+              <div>
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                  <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#0F172A] tabular-nums">
+                    Request {activeLeave.id}
+                  </h2>
+                  <StatusPill status={activeLeave.stage} />
+                </div>
+
+                <dl className="divide-y divide-slate-100 py-2 text-[13.5px]">
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Student ID</dt>
+                    <dd className="font-semibold text-[#0F172A] tabular-nums">
+                      {activeLeave.studentId}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Resident</dt>
+                    <dd className="text-right font-semibold text-[#0F172A]">
+                      {activeLeave.studentName} ({activeLeave.studentRoom})
+                    </dd>
+                  </div>
+                  {(activeParentName || activeParentPhone) && (
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="text-slate-500">Parent</dt>
+                      <dd className="text-right font-semibold text-[#0F172A]">
+                        {activeParentName && <span>{activeParentName}</span>}
+                        {activeParentPhone && (
+                          <span className="block text-[12px] font-medium text-slate-500 tabular-nums">
+                            {activeParentPhone}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Parent consent</dt>
+                    <dd className="text-right text-[12.5px] font-semibold">
+                      {activeLeave.parentApproved ||
+                      activeLeave.stage === 'Tutor review' ||
+                      activeLeave.stage === 'Warden' ||
+                      activeLeave.stage === 'Approved' ? (
+                        <span className="text-[#065F46]">Confirmed</span>
+                      ) : activeLeave.parentNotifiedAt ? (
+                        <span className="text-[#9A3412]">Awaiting reply</span>
+                      ) : (
+                        <span className="text-slate-500">Pending</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Leave dates</dt>
+                    <dd className="font-semibold text-[#0F172A] tabular-nums">
+                      {formatDateRange(activeLeave.fromDate, activeLeave.returnDate)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Destination</dt>
+                    <dd className="text-right font-semibold text-[#0F172A]">
+                      {activeLeave.destination}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Reason</dt>
+                    <dd className="text-right font-semibold text-[#0F172A]">
+                      {activeLeave.reason}
+                    </dd>
+                  </div>
+                </dl>
+
+                {activeParentPhone && (
+                  <div className="mb-3 rounded-[14px] border border-orange-200/80 bg-orange-50/55 p-3">
+                    <p className="text-[11.5px] font-semibold text-[#0F172A]">
+                      Notify parent via SMS / WhatsApp
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <a
+                        href={getWhatsAppUrl(activeParentPhone, activeParentMessage)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          void onMarkParentNotified(activeLeave.id);
+                          onToast('Opening WhatsApp message for parent.');
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-[#15803D]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href={getSmsUrl(activeParentPhone, activeParentMessage)}
+                        onClick={() => {
+                          void onMarkParentNotified(activeLeave.id);
+                          onToast('Opening SMS message for parent.');
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-slate-800"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                        <span>SMS</span>
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <label className="mt-1 block space-y-1.5">
+                  <span className="text-[12px] font-semibold text-slate-600">
+                    Tutor note (optional)
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={280}
+                    value={noteInput}
+                    onChange={(e) => setNoteInput(e.target.value)}
+                    placeholder="Add endorsement or remark..."
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                  />
+                </label>
+
+                {activeLeave.stage === 'Approved' ||
+                activeLeave.stage === 'Declined' ? (
+                  <div className="mt-4 border-t border-slate-100 pt-4">
+                    <button
+                      type="button"
+                      onClick={handleReopen}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+                    >
+                      Reopen for review
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
+                    <button
+                      type="button"
+                      onClick={handleDecline}
+                      className="rounded-xl border border-slate-200 bg-white py-2.5 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+                    >
+                      Decline
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleApprove}
+                      className="rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                    >
+                      {approveButtonLabel}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : activeComplaint ? (
+              <div>
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                  <h2 className="text-[18px] font-bold tracking-[-0.01em] text-[#0F172A] tabular-nums">
+                    Issue {activeComplaint.id}
+                  </h2>
+                  <StatusPill status={activeComplaint.status} />
+                </div>
+
+                <dl className="divide-y divide-slate-100 py-2 text-[13.5px]">
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Fault</dt>
+                    <dd className="font-semibold text-[#0F172A]">
+                      {activeComplaint.title}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Location</dt>
+                    <dd className="font-semibold text-[#0F172A]">
+                      {activeComplaint.location}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Reported by</dt>
+                    <dd className="font-semibold text-[#0F172A]">
+                      {activeComplaint.reportedByName}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <dt className="text-slate-500">Technician</dt>
+                    <dd className="font-semibold text-[#0F172A]">
+                      {activeComplaint.technician ?? 'Unassigned'}
+                    </dd>
+                  </div>
+                </dl>
+
+                <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600">
+                  {activeComplaint.description}
+                </p>
+
+                {activeComplaint.status === 'Open' && (
+                  <div className="mt-4 space-y-2.5">
+                    <label className="block space-y-1">
+                      <span className="text-[12px] font-semibold text-slate-600">
+                        Assign technician
+                      </span>
+                      <select
+                        value={selectedTech}
+                        onChange={(e) => setSelectedTech(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      >
+                        <option value="Unassigned">Unassigned</option>
+                        {technicians.map((t) => {
+                          const label = `${t.name} (${t.specialty})`;
+                          return (
+                            <option key={t.id} value={label}>
+                              {label}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleScheduleComplaint}
+                      className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                    >
+                      Mark Scheduled
+                    </button>
+                  </div>
+                )}
+
+                {activeComplaint.status === 'Scheduled' && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAwaitingOtp}
+                    className="mt-4 w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                  >
+                    Mark Awaiting OTP
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="text-[13px] text-slate-500">
+                Select a row to inspect details.
+              </p>
+            )}
+          </aside>
+        </main>
+      </div>
+
+      <PostCircularModal
+        open={showNoticeModal}
+        issuerLabel={profile.name}
+        onClose={() => setShowNoticeModal(false)}
+        onPublish={onAddCircular}
+        onPublished={(created) => {
+          onToast(
+            created.isOutage
+              ? `Outage alert "${created.title}" published.`
+              : `Circular "${created.title}" published.`,
+          );
+        }}
+      />
+    </div>
+  );
+}
