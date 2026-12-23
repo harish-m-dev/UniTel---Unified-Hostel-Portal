@@ -379,24 +379,66 @@ export function useUniTelFirestore(
   // and auto-upgrade any legacy student/supervisor/tutor role doc to 'management'.
   useEffect(() => {
     if (!uid || !email || !profileLoaded || !isAdmin) return;
+    let cancelled = false;
     const studentKey = emailToDocId(email);
 
     void (async () => {
       try {
         const enrolledRef = doc(db, `enrolledStudents/${studentKey}`);
         const enrolledSnap = await getDoc(enrolledRef);
-        if (enrolledSnap.exists()) {
+        if (!cancelled && enrolledSnap.exists()) {
           await deleteDoc(enrolledRef);
         }
       } catch (err) {
         console.error('Could not remove admin from enrolledStudents:', err);
       }
 
-      if (profile && profile.role !== 'management') {
+      if (!cancelled && profile && profile.role !== 'management') {
         try {
-          await updateDoc(doc(db, `users/${uid}`), {
+          const userRef = doc(db, `users/${uid}`);
+          const userSnap = await getDoc(userRef);
+          if (cancelled || !userSnap.exists()) return;
+          const existingData = userSnap.data() as Record<string, unknown>;
+          const normalizedEmail = email.trim().toLowerCase();
+          const rawBlock = String(existingData.block ?? '');
+          const cleanBlock: BlockName =
+            rawBlock === 'A1' || rawBlock === 'A2' || rawBlock === 'A3' || rawBlock === 'B1'
+              ? rawBlock
+              : 'A1';
+          const fallbackId =
+            sanitizeId(normalizedEmail.split('@')[0] || '', 32) ||
+            uid.slice(0, 10).toUpperCase();
+          const cleanCollegeId =
+            sanitizeId(String(existingData.collegeId ?? ''), 32) || fallbackId;
+          const cleanName =
+            sanitize(String(existingData.name ?? ''), 80) ||
+            sanitize(normalizedEmail.split('@')[0] || 'Management Admin', 80);
+          const cleanRoom = sanitize(String(existingData.room ?? ''), 20) || 'Office';
+          const cleanDept =
+            sanitize(String(existingData.department ?? ''), 80) ||
+            'Hostel Administration';
+          const cleanPhone = sanitize(String(existingData.phone ?? ''), 24);
+          const rawFloor = Number(existingData.floor);
+          const cleanFloor = Number.isFinite(rawFloor)
+            ? Math.min(10, Math.max(0, rawFloor))
+            : 0;
+
+          await setDoc(userRef, {
+            uid,
+            email: normalizedEmail,
+            collegeId: cleanCollegeId,
+            name: cleanName,
             role: 'management',
+            block: cleanBlock,
+            floor: cleanFloor,
+            room: cleanRoom,
+            department: cleanDept,
+            year: 0,
+            phone: cleanPhone,
+            parentName: '',
+            parentPhone: '',
             messAutoPauseEnabled: false,
+            createdAt: existingData.createdAt ?? serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         } catch (err) {
@@ -404,7 +446,11 @@ export function useUniTelFirestore(
         }
       }
     })();
-  }, [uid, email, profileLoaded, isAdmin, profile]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, email, profileLoaded, isAdmin, profile?.role]);
 
   // 1d. If a non-admin signed in with no profile yet, auto-create from staffInvites or enrolledStudents
   useEffect(() => {

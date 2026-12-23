@@ -302,43 +302,54 @@ service cloud.firestore {
       allow update: if isVerifiedUser() &&
         isValidId(uid) &&
         isValidUser(incoming()) &&
-        incoming().uid == existing().uid &&
-        incoming().email == existing().email &&
-        incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
           (
+            isAdmin() &&
             request.auth.uid == uid &&
-            incoming().role == existing().role &&
+            incoming().uid == uid &&
+            incoming().email.lower() == request.auth.token.email.lower() &&
+            (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+          ) ||
+          (
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().createdAt == existing().createdAt &&
             (
-              (existing().role == 'student' &&
-                incoming().diff(existing()).affectedKeys().hasOnly(['messAutoPauseEnabled', 'updatedAt'])) ||
-              (existing().role != 'student' &&
+              (
+                request.auth.uid == uid &&
+                incoming().role == existing().role &&
+                (
+                  (existing().role == 'student' &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['messAutoPauseEnabled', 'updatedAt'])) ||
+                  (existing().role != 'student' &&
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'collegeId', 'name', 'block', 'floor', 'room',
+                      'department', 'year', 'phone',
+                      'messAutoPauseEnabled', 'updatedAt'
+                    ]))
+                )
+              ) ||
+              (
+                isSupervisor() &&
+                (isAdmin() || (existing().role != 'management' && incoming().role != 'management')) &&
                 incoming().diff(existing()).affectedKeys().hasOnly([
-                  'collegeId', 'name', 'block', 'floor', 'room',
-                  'department', 'year', 'phone',
-                  'messAutoPauseEnabled', 'updatedAt'
-                ]))
+                  'collegeId', 'registerNo', 'name', 'role', 'block', 'floor', 'room',
+                  'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
+                  'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'updatedAt'
+                ])
+              ) ||
+              (
+                isTutor() &&
+                existing().role == 'student' &&
+                incoming().role == 'student' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'collegeId', 'registerNo', 'name', 'block', 'floor', 'room',
+                  'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
+                  'year', 'phone', 'parentName', 'parentPhone', 'updatedAt'
+                ])
+              )
             )
-          ) ||
-          (
-            isSupervisor() &&
-            (isAdmin() || (existing().role != 'management' && incoming().role != 'management')) &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'collegeId', 'registerNo', 'name', 'role', 'block', 'floor', 'room',
-              'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
-              'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'updatedAt'
-            ])
-          ) ||
-          (
-            isTutor() &&
-            existing().role == 'student' &&
-            incoming().role == 'student' &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'collegeId', 'registerNo', 'name', 'block', 'floor', 'room',
-              'department', 'deptAndSec', 'age', 'bloodGroup', 'address',
-              'year', 'phone', 'parentName', 'parentPhone', 'updatedAt'
-            ])
           )
         );
 
