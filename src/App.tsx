@@ -230,12 +230,12 @@ function PortalShell({
   return (
     <div className="min-h-full bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-slate-100">
       {showLiveMgmtBar && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-[#0F172A] dark:bg-slate-950 px-4 py-2 text-white sm:px-6">
+        <div className="hidden lg:flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-[#0F172A] dark:bg-slate-950 px-6 py-2 text-white">
           <div className="flex items-center gap-2 text-[12px]">
             <span className="rounded-md bg-white/15 px-2 py-0.5 font-semibold">
               Management
             </span>
-            <span className="hidden text-slate-300 sm:inline">
+            <span className="text-slate-300">
               Viewing {selectedRole} portal
             </span>
           </div>
@@ -271,6 +271,7 @@ function PortalShell({
           student={profile}
           onOpenProfile={() => setProfileOpen(true)}
           onSignOut={onSignOut}
+          onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
           notice={notice}
         >
           {studentTab === 'home' && (
@@ -341,6 +342,7 @@ function PortalShell({
             onDeleteRepairIssue={data.deleteRepairIssue}
             onAddCircular={data.addCircular}
             onDeleteCircular={data.deleteCircular}
+            onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
             onOpenProfile={() => setProfileOpen(true)}
             onSignOut={onSignOut}
             onToast={showToast}
@@ -348,7 +350,7 @@ function PortalShell({
           {notice && (
             <div
               role="status"
-              className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
+              className={`pointer-events-none fixed bottom-20 lg:bottom-6 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-lg ${
                 notice.tone === 'error' ? 'bg-[#BE123C] dark:bg-rose-700' : 'bg-[#0F172A] dark:bg-slate-800 dark:border dark:border-slate-700'
               }`}
             >
@@ -381,6 +383,7 @@ function PortalShell({
             onUpdateDayMenu={data.updateDayMenu}
             onAddCircular={data.addCircular}
             onDeleteCircular={data.deleteCircular}
+            onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
             onOpenProfile={() => setProfileOpen(true)}
             onSignOut={onSignOut}
             onToast={showToast}
@@ -388,7 +391,7 @@ function PortalShell({
           {notice && (
             <div
               role="status"
-              className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
+              className={`pointer-events-none fixed bottom-20 lg:bottom-6 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-lg ${
                 notice.tone === 'error' ? 'bg-[#BE123C] dark:bg-rose-700' : 'bg-[#0F172A] dark:bg-slate-800 dark:border dark:border-slate-700'
               }`}
             >
@@ -435,7 +438,7 @@ function PortalShell({
           {notice && (
             <div
               role="status"
-              className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
+              className={`pointer-events-none fixed bottom-20 lg:bottom-6 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-lg ${
                 notice.tone === 'error' ? 'bg-[#BE123C] dark:bg-rose-700' : 'bg-[#0F172A] dark:bg-slate-800 dark:border dark:border-slate-700'
               }`}
             >
@@ -458,6 +461,8 @@ function PortalShell({
         open={profileOpen}
         profile={profile}
         isAdmin={data.isAdmin}
+        activePortal={selectedRole}
+        onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
         onClose={() => setProfileOpen(false)}
         onSave={data.updateMyProfile}
         onSaved={() => showToast('Profile updated.')}

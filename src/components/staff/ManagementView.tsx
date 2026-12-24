@@ -12,7 +12,6 @@ import {
   Shield,
   SlidersHorizontal,
   Trash2,
-  UserCircle,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -49,8 +48,14 @@ import {
 } from '../../types/unitel';
 import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
 import { DetailModal } from '../shared/DetailModal';
+import {
+  MobileBottomNav,
+  MobileTopHeader,
+  type NavItemConfig,
+} from '../shared/MobileNavChrome';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
+import { ThemeToggle } from '../shared/ThemeToggle';
 import { UniTelLogo } from '../shared/UniTelLogo';
 import { EnrollStudentModal } from './EnrollStudentModal';
 
@@ -118,6 +123,14 @@ type ModalTarget =
   | { kind: 'student'; id: string }
   | { kind: 'leave'; id: string }
   | { kind: 'issue'; id: string };
+
+const MGMT_NAV_ITEMS: readonly NavItemConfig<ManagementSection>[] = [
+  { id: 'overview', label: 'Reports & Overview', mobileLabel: 'Overview', icon: BarChart3 },
+  { id: 'activity', label: 'Activity Log', mobileLabel: 'Activity', icon: Activity },
+  { id: 'people', label: 'People & Access', mobileLabel: 'People', icon: Users },
+  { id: 'operations', label: 'Operations', mobileLabel: 'Ops', icon: SlidersHorizontal },
+  { id: 'circulars', label: 'Circulars', mobileLabel: 'Notices', icon: Megaphone },
+];
 
 const SECTION_META: Record<ManagementSection, { breadcrumb: string; subtitle: string }> = {
   overview: {
@@ -826,64 +839,26 @@ export function ManagementView({
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] dark:bg-[#090D16] lg:flex-row">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 backdrop-blur lg:hidden">
-        <UniTelLogo size="sm" showText />
-        <div className="flex items-center gap-1.5">
-          {onSwitchPortal && (
-            <select
-              aria-label="Switch portal view"
-              value="management"
-              onChange={(e) => onSwitchPortal(e.target.value as Role)}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2 py-1 text-[11.5px] font-semibold text-[#3730A3] dark:text-indigo-300 outline-none"
-            >
-              <option value="management">Management</option>
-              <option value="supervisor">Supervisor</option>
-              <option value="tutor">Tutor</option>
-              <option value="student">Student</option>
-            </select>
-          )}
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            aria-label="Edit profile"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            <UserCircle className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign out</span>
-          </button>
-        </div>
-      </header>
+      <MobileTopHeader
+        onOpenProfile={onOpenProfile}
+        onSignOut={onSignOut}
+      />
 
-      {/* Sidebar */}
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[64px] items-center border-b border-slate-100 dark:border-slate-800 px-5 lg:flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="flex h-[72px] shrink-0 items-center border-b border-slate-200/80 dark:border-slate-800 px-5">
           <UniTelLogo size="md" showText />
         </div>
 
-        <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500 lg:block">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3.5">
+          <p className="mb-2 px-2.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
             Console
           </p>
           <nav
             aria-label="Management console navigation"
-            className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+            className="flex flex-col gap-1"
           >
-            {(
-              [
-                { id: 'overview', label: 'Reports & Overview', icon: BarChart3 },
-                { id: 'activity', label: 'Activity Log', icon: Activity },
-                { id: 'people', label: 'People & Access', icon: Users },
-                { id: 'operations', label: 'Operations', icon: SlidersHorizontal },
-                { id: 'circulars', label: 'Circulars', icon: Megaphone },
-              ] as const
-            ).map((item) => {
+            {MGMT_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
@@ -905,8 +880,8 @@ export function ManagementView({
           </nav>
 
           {onSwitchPortal && (
-            <div className="mt-6 hidden border-t border-slate-100 dark:border-slate-800 pt-4 lg:block">
-              <p className="mb-2 px-2.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+            <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-3.5">
+              <p className="mb-1.5 px-2.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                 Portal views
               </p>
               <div className="grid grid-cols-1 gap-0.5">
@@ -932,11 +907,14 @@ export function ManagementView({
           )}
         </div>
 
-        <div className="hidden border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
+        <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 px-4 py-3">
+          <div className="mb-2.5">
+            <ThemeToggle variant="segmented" />
+          </div>
           <button
             type="button"
             onClick={onOpenProfile}
-            className="-m-2 w-full rounded-xl p-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
+            className="-mx-2 w-full rounded-xl p-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <div className="flex items-center gap-1.5">
               <Shield className="h-3.5 w-3.5 shrink-0 text-[#3730A3] dark:text-indigo-400" />
@@ -950,7 +928,7 @@ export function ManagementView({
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-slate-100 cursor-pointer"
+            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-slate-100 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -961,9 +939,9 @@ export function ManagementView({
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar Contract: Breadcrumb trail left, 2 primary actions right */}
-        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 sm:px-7 lg:h-[72px] lg:flex-nowrap lg:py-0">
           <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 sm:text-[21px]">
+            <h1 className="truncate text-[17px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 sm:text-[20px]">
               <span className="font-medium text-slate-400 dark:text-slate-500">Management / </span>
               {activeSectionMeta.breadcrumb}
             </h1>
@@ -971,11 +949,11 @@ export function ManagementView({
               {activeSectionMeta.subtitle}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             <button
               type="button"
               onClick={() => setEnrollOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+              className="inline-flex flex-1 sm:flex-initial min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 sm:px-3.5 sm:py-2 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Add student</span>
@@ -983,7 +961,7 @@ export function ManagementView({
             <button
               type="button"
               onClick={() => setCircularModalOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+              className="inline-flex flex-1 sm:flex-initial min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 sm:px-3.5 sm:py-2 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
               <span>Post circular</span>
@@ -991,7 +969,7 @@ export function ManagementView({
           </div>
         </div>
 
-        <main className="flex-1 p-4 sm:p-7">
+        <main className="flex-1 p-4 pb-24 sm:p-7 lg:pb-7">
           {section === 'overview' && (
             <div className="space-y-6">
               {/* 4-Card KPI Strip */}
@@ -1384,7 +1362,7 @@ export function ManagementView({
                     Showing {filteredLogs.length} of {auditLogs.length} recorded actions
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                   <div className="relative">
                     <select
                       aria-label="Filter logs by timeframe"
@@ -1392,7 +1370,7 @@ export function ManagementView({
                       onChange={(e) =>
                         setLogDateFilter(e.target.value as 'all' | 'today' | 'week')
                       }
-                      className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                     >
                       <option value="all">Time: All</option>
                       <option value="today">Today</option>
@@ -1405,7 +1383,7 @@ export function ManagementView({
                       aria-label="Filter logs by role"
                       value={logRoleFilter}
                       onChange={(e) => setLogRoleFilter(e.target.value as 'All' | Role)}
-                      className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                     >
                       <option value="All">Role: All</option>
                       <option value="tutor">Resident Tutor</option>
@@ -1415,14 +1393,14 @@ export function ManagementView({
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                   </div>
-                  <div className="relative">
+                  <div className="relative col-span-2 sm:col-span-1">
                     <select
                       aria-label="Filter logs by category"
                       value={logCategoryFilter}
                       onChange={(e) =>
                         setLogCategoryFilter(e.target.value as 'All' | AuditCategory)
                       }
-                      className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                      className="w-full min-h-[40px] appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                     >
                       <option value="All">Area: All</option>
                       <option value="directory">Directory</option>
@@ -1433,14 +1411,14 @@ export function ManagementView({
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                   </div>
-                  <label className="relative block w-full sm:w-44">
+                  <label className="relative col-span-2 block w-full sm:col-span-1 sm:w-44">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                     <input
                       type="text"
                       value={logSearch}
                       onChange={(e) => setLogSearch(e.target.value)}
                       placeholder="Filter activity..."
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                      className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   {hasLogFilters && (
@@ -1452,7 +1430,7 @@ export function ManagementView({
                         setLogDateFilter('all');
                         setLogSearch('');
                       }}
-                      className="rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-[#EEF2FF] dark:hover:bg-indigo-500/15 cursor-pointer"
+                      className="min-h-[40px] rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-[#EEF2FF] dark:hover:bg-indigo-500/15 cursor-pointer"
                     >
                       Reset
                     </button>
@@ -1460,7 +1438,7 @@ export function ManagementView({
                   <button
                     type="button"
                     onClick={exportAuditLogsCsv}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>CSV</span>
@@ -1468,7 +1446,56 @@ export function ManagementView({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile card list */}
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                {filteredLogs.length === 0 ? (
+                  <div className="px-4 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                    <p>No matching activity records found.</p>
+                    {hasLogFilters && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLogRoleFilter('All');
+                          setLogCategoryFilter('All');
+                          setLogDateFilter('all');
+                          setLogSearch('');
+                        }}
+                        className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        Clear filters
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  filteredLogs.map((log) => (
+                    <div key={log.id} className="space-y-1.5 px-4 py-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-[13.5px] font-semibold text-[#0F172A] dark:text-slate-100 leading-snug">
+                          {log.action}
+                        </p>
+                        <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                          {log.timestampLabel}
+                        </span>
+                      </div>
+                      <p className="text-[12.5px] text-slate-600 dark:text-slate-300">
+                        {log.summary}
+                      </p>
+                      <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                        <span className="font-medium text-[#0F172A] dark:text-slate-200">{log.actorName}</span>
+                        {' · '}
+                        <span className={`font-medium ${roleTextTone(log.actorRole)}`}>
+                          {roleDisplay(log.actorRole)}
+                        </span>
+                        {' · '}
+                        <span className="capitalize">{log.category}</span>
+                        {log.targetLabel ? ` · Ref: ${log.targetLabel}` : ''}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full min-w-[680px] border-collapse text-left">
                   <thead>
                     <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -1542,35 +1569,45 @@ export function ManagementView({
 
           {section === 'people' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 w-fit">
+              <div className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 sm:flex sm:w-fit sm:items-center">
                 {(
                   [
-                    { id: 'students', label: `Students (${cleanEnrolledStudents.length})` },
+                    {
+                      id: 'students',
+                      shortLabel: `Students (${cleanEnrolledStudents.length})`,
+                      label: `Students (${cleanEnrolledStudents.length})`,
+                    },
                     {
                       id: 'staff',
+                      shortLabel: `Staff (${staffAccounts.length})`,
                       label: `Tutors & Supervisors (${staffAccounts.length})`,
                     },
-                    { id: 'techs', label: `Technicians (${technicians.length})` },
+                    {
+                      id: 'techs',
+                      shortLabel: `Techs (${technicians.length})`,
+                      label: `Technicians (${technicians.length})`,
+                    },
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setPeopleFilter(tab.id)}
-                    className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-[40px] rounded-lg px-2 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-[12.5px] cursor-pointer ${
                       peopleFilter === tab.id
                         ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 text-[#3730A3] dark:text-indigo-300'
                         : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                     }`}
                   >
-                    {tab.label}
+                    <span className="sm:hidden">{tab.shortLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
                   </button>
                 ))}
               </div>
 
               {peopleFilter === 'students' && (
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
                     <div>
                       <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                         Student hostel roster
@@ -1579,15 +1616,15 @@ export function ManagementView({
                         Only students enrolled here can access the Student portal.
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                      <div className="relative col-span-2 sm:col-span-1">
                         <select
                           aria-label="Filter students by block"
                           value={studentBlockFilter}
                           onChange={(e) =>
                             setStudentBlockFilter(e.target.value as 'All' | BlockName)
                           }
-                          className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                          className="w-full min-h-[40px] appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                         >
                           <option value="All">Block: All</option>
                           {BLOCK_OPTIONS.map((b) => (
@@ -1598,20 +1635,20 @@ export function ManagementView({
                         </select>
                         <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       </div>
-                      <label className="relative block w-full sm:w-48">
+                      <label className="relative col-span-2 block w-full sm:col-span-1 sm:w-48">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                           type="text"
                           value={studentSearch}
                           onChange={(e) => setStudentSearch(e.target.value)}
                           placeholder="Search student..."
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                          className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                         />
                       </label>
                       <button
                         type="button"
                         onClick={exportStudentsCsv}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -1619,7 +1656,7 @@ export function ManagementView({
                       <button
                         type="button"
                         onClick={() => setEnrollOpen(true)}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
                         <span>Enroll</span>
@@ -1627,7 +1664,94 @@ export function ManagementView({
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto">
+                  {/* Mobile card list */}
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                    {filteredStudents.length === 0 ? (
+                      <div className="px-4 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                        {hasStudentFilters ? (
+                          <>
+                            <p>No students match the current filter.</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStudentBlockFilter('All');
+                                setStudentSearch('');
+                              }}
+                              className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
+                            >
+                              Clear filters
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <p>No students enrolled yet.</p>
+                            <button
+                              type="button"
+                              onClick={() => setEnrollOpen(true)}
+                              className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
+                            >
+                              + Enroll first student
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      filteredStudents.map((s) => {
+                        const active = signedInEmails.has(s.email.toLowerCase());
+                        return (
+                          <div key={s.id} className="space-y-2.5 px-4 py-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                  {s.name}
+                                </p>
+                                <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                                  {s.email}
+                                </p>
+                              </div>
+                              <StatusPill
+                                status={active ? 'Approved' : 'Scheduled'}
+                                label={active ? 'Active' : 'Pending'}
+                              />
+                            </div>
+                            <p className="text-[12.5px] text-slate-600 dark:text-slate-300 tabular-nums">
+                              {s.registerNo} · {s.deptAndSec} · {s.block} Room {s.room}
+                            </p>
+                            {s.parentPhone && (
+                              <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                Parent: {s.parentPhone}
+                              </p>
+                            )}
+                            <div className="flex items-center justify-end gap-2 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setModalTarget({ kind: 'student', id: s.id })}
+                                className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                              >
+                                Edit bio
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Delete ${s.name}`}
+                                onClick={() =>
+                                  setPendingDelete({
+                                    kind: 'enrolledStudent',
+                                    id: s.id,
+                                    label: s.name,
+                                  })
+                                }
+                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full min-w-[680px] border-collapse text-left">
                       <thead>
                         <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -1818,65 +1942,111 @@ export function ManagementView({
                     </form>
 
                     {staffInvites.length > 0 && (
-                      <div className="mt-4 overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
-                        <table className="w-full min-w-[540px] border-collapse text-left">
-                          <thead>
-                            <tr className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
-                              <th className="py-2 pr-4">Staff member</th>
-                              <th className="px-3 py-2">Staff ID &amp; Dept</th>
-                              <th className="px-3 py-2">Role</th>
-                              <th className="px-3 py-2">Status</th>
-                              <th className="py-2 pl-3 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
-                            {staffInvites.map((inv) => {
-                              const active = signedInEmails.has(inv.email.toLowerCase());
-                              return (
-                                <tr key={inv.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                                  <td className="py-2.5 pr-4">
-                                    <p className="font-semibold text-[#0F172A] dark:text-slate-100">{inv.name}</p>
-                                    <p className="text-[12px] text-slate-500 dark:text-slate-400">{inv.email}</p>
-                                  </td>
-                                  <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    {inv.staffId} · {inv.department}
-                                  </td>
-                                  <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-slate-100">
-                                    {roleDisplay(inv.role)}
-                                  </td>
-                                  <td className="px-3 py-2.5">
-                                    <StatusPill
-                                      status={active ? 'Approved' : 'Scheduled'}
-                                      label={active ? 'Active' : 'Invited'}
-                                    />
-                                  </td>
-                                  <td className="py-2.5 pl-3 text-right">
-                                    <button
-                                      type="button"
-                                      aria-label={`Remove authorization for ${inv.name}`}
-                                      onClick={() =>
-                                        setPendingDelete({
-                                          kind: 'staffInvite',
-                                          id: inv.id,
-                                          label: inv.name,
-                                        })
-                                      }
-                                      className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                      <>
+                        {/* Mobile card list */}
+                        <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                          {staffInvites.map((inv) => {
+                            const active = signedInEmails.has(inv.email.toLowerCase());
+                            return (
+                              <div key={inv.id} className="space-y-2 py-3.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                      {inv.name}
+                                    </p>
+                                    <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                                      {inv.email}
+                                    </p>
+                                  </div>
+                                  <StatusPill
+                                    status={active ? 'Approved' : 'Scheduled'}
+                                    label={active ? 'Active' : 'Invited'}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-[12.5px] text-slate-600 dark:text-slate-300 tabular-nums">
+                                    {inv.staffId} · {inv.department} · {roleDisplay(inv.role)}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove authorization for ${inv.name}`}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'staffInvite',
+                                        id: inv.id,
+                                        label: inv.name,
+                                      })
+                                    }
+                                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="mt-4 hidden md:block overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
+                          <table className="w-full min-w-[540px] border-collapse text-left">
+                            <thead>
+                              <tr className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
+                                <th className="py-2 pr-4">Staff member</th>
+                                <th className="px-3 py-2">Staff ID &amp; Dept</th>
+                                <th className="px-3 py-2">Role</th>
+                                <th className="px-3 py-2">Status</th>
+                                <th className="py-2 pl-3 text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
+                              {staffInvites.map((inv) => {
+                                const active = signedInEmails.has(inv.email.toLowerCase());
+                                return (
+                                  <tr key={inv.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    <td className="py-2.5 pr-4">
+                                      <p className="font-semibold text-[#0F172A] dark:text-slate-100">{inv.name}</p>
+                                      <p className="text-[12px] text-slate-500 dark:text-slate-400">{inv.email}</p>
+                                    </td>
+                                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 tabular-nums">
+                                      {inv.staffId} · {inv.department}
+                                    </td>
+                                    <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-slate-100">
+                                      {roleDisplay(inv.role)}
+                                    </td>
+                                    <td className="px-3 py-2.5">
+                                      <StatusPill
+                                        status={active ? 'Approved' : 'Scheduled'}
+                                        label={active ? 'Active' : 'Invited'}
+                                      />
+                                    </td>
+                                    <td className="py-2.5 pl-3 text-right">
+                                      <button
+                                        type="button"
+                                        aria-label={`Remove authorization for ${inv.name}`}
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            kind: 'staffInvite',
+                                            id: inv.id,
+                                            label: inv.name,
+                                          })
+                                        }
+                                        className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
                     )}
                   </section>
 
                   <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
-                    <div className="px-5 py-4">
+                    <div className="px-4 py-4 sm:px-5">
                       <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                         Signed-in accounts &amp; role permissions
                       </h2>
@@ -1884,7 +2054,93 @@ export function ManagementView({
                         Promote, demote, or remove active accounts across UniTel.
                       </p>
                     </div>
-                    <div className="overflow-x-auto">
+
+                    {/* Mobile card list */}
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                      {users.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                          No signed-in accounts yet.
+                        </p>
+                      ) : (
+                        users.map((u) => {
+                          const isMgmtUser =
+                            u.uid === profile.uid ||
+                            u.role === 'management' ||
+                            isAdminEmail(u.email);
+                          return (
+                            <div key={u.uid} className="space-y-2.5 px-4 py-3.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                    {u.name}
+                                  </p>
+                                  <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                                    {u.email}
+                                  </p>
+                                </div>
+                                {isMgmtUser && (
+                                  <span className="shrink-0 text-[11.5px] font-semibold text-[#3730A3] dark:text-indigo-300">
+                                    Protected
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[12.5px] text-slate-600 dark:text-slate-300 tabular-nums">
+                                {u.role === 'student' && !isMgmtUser
+                                  ? `${u.collegeId} · ${u.block}-${u.room}`
+                                  : `${u.collegeId} · ${u.department}`}
+                              </p>
+                              {isMgmtUser ? (
+                                <p className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300">
+                                  Management (You)
+                                </p>
+                              ) : (
+                                <div className="flex items-center gap-2 pt-0.5">
+                                  <select
+                                    aria-label={`Role for ${u.name}`}
+                                    value={u.role}
+                                    onChange={async (e) => {
+                                      const nextRole = e.target.value as Role;
+                                      try {
+                                        await onUpdateUserRecord(u.uid, {
+                                          role: nextRole,
+                                        });
+                                        onToast(
+                                          `${u.name} updated to ${roleDisplay(nextRole)}.`,
+                                        );
+                                      } catch {
+                                        onToast('Could not update role.', 'error');
+                                      }
+                                    }}
+                                    className="min-h-[40px] flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                                  >
+                                    <option value="student">Student</option>
+                                    <option value="tutor">Resident Tutor</option>
+                                    <option value="supervisor">Hostel Supervisor</option>
+                                  </select>
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete account ${u.name}`}
+                                    onClick={() =>
+                                      setPendingDelete({
+                                        kind: 'userAccount',
+                                        uid: u.uid,
+                                        role: u.role,
+                                        label: u.name,
+                                      })
+                                    }
+                                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <div className="hidden md:block overflow-x-auto">
                       <table className="w-full min-w-[540px] border-collapse text-left">
                         <thead>
                           <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -2079,41 +2335,54 @@ export function ManagementView({
 
           {section === 'operations' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 w-fit">
+              <div className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 sm:flex sm:w-fit sm:items-center">
                 {(
                   [
-                    { id: 'leaves', label: `Leaves (${leaveRequests.length})` },
-                    { id: 'repairs', label: `Repairs (${repairs.length})` },
-                    { id: 'mess', label: 'Weekly mess menu' },
+                    {
+                      id: 'leaves',
+                      shortLabel: `Leaves (${leaveRequests.length})`,
+                      label: `Leaves (${leaveRequests.length})`,
+                    },
+                    {
+                      id: 'repairs',
+                      shortLabel: `Repairs (${repairs.length})`,
+                      label: `Repairs (${repairs.length})`,
+                    },
+                    {
+                      id: 'mess',
+                      shortLabel: 'Menu',
+                      label: 'Weekly mess menu',
+                    },
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setOpsTab(tab.id)}
-                    className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-[40px] rounded-lg px-2 py-1.5 text-[12px] font-semibold whitespace-nowrap transition-colors sm:px-3.5 sm:text-[12.5px] cursor-pointer ${
                       opsTab === tab.id
                         ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 text-[#3730A3] dark:text-indigo-300'
                         : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                     }`}
                   >
-                    {tab.label}
+                    <span className="sm:hidden">{tab.shortLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
                   </button>
                 ))}
               </div>
 
               {opsTab === 'leaves' && (
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
                     <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Leave requests register
                     </h2>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                       <select
                         aria-label="Filter leaves by stage"
                         value={leaveFilter}
                         onChange={(e) => setLeaveFilter(e.target.value)}
-                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                        className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="All">Stage: All</option>
                         <option value="Pending">Pending only</option>
@@ -2123,27 +2392,91 @@ export function ManagementView({
                         <option value="Approved">Approved</option>
                         <option value="Declined">Declined</option>
                       </select>
-                      <label className="relative block w-full sm:w-48">
+                      <button
+                        type="button"
+                        onClick={exportLeavesCsv}
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 sm:order-last cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>CSV</span>
+                      </button>
+                      <label className="relative col-span-2 block w-full sm:col-span-1 sm:w-48">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                           type="text"
                           value={leaveSearch}
                           onChange={(e) => setLeaveSearch(e.target.value)}
                           placeholder="Search leave..."
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                          className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                         />
                       </label>
-                      <button
-                        type="button"
-                        onClick={exportLeavesCsv}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>CSV</span>
-                      </button>
                     </div>
                   </div>
-                  <div className="overflow-x-auto">
+
+                  {/* Mobile card list */}
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                    {filteredLeaves.length === 0 ? (
+                      <div className="px-4 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                        <p>No matching leave requests.</p>
+                        {(leaveFilter !== 'All' || leaveSearch.trim()) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLeaveFilter('All');
+                              setLeaveSearch('');
+                            }}
+                            className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      filteredLeaves.map((l) => (
+                        <div key={l.id} className="space-y-2.5 px-4 py-3.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                {l.studentName}
+                              </p>
+                              <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                {l.id} · Room {l.studentRoom}
+                              </p>
+                            </div>
+                            <StatusPill status={l.stage} />
+                          </div>
+                          <p className="text-[12.5px] text-slate-600 dark:text-slate-300 tabular-nums">
+                            {formatDateRange(l.fromDate, l.returnDate)} · {l.destination}
+                          </p>
+                          <div className="flex items-center justify-end gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setModalTarget({ kind: 'leave', id: l.id })}
+                              className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                            >
+                              Manage
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete leave ${l.id}`}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'leave',
+                                  id: l.id,
+                                  label: `${l.id} · ${l.studentName}`,
+                                })
+                              }
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full min-w-[640px] border-collapse text-left">
                       <thead>
                         <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -2230,18 +2563,18 @@ export function ManagementView({
 
               {opsTab === 'repairs' && (
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
                     <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Repair tickets ledger
                     </h2>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                       <select
                         aria-label="Filter repairs by block"
                         value={repairBlockFilter}
                         onChange={(e) =>
                           setRepairBlockFilter(e.target.value as 'All' | BlockName)
                         }
-                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                        className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="All">Block: All</option>
                         {BLOCK_OPTIONS.map((b) => (
@@ -2256,7 +2589,7 @@ export function ManagementView({
                         onChange={(e) =>
                           setRepairStatusFilter(e.target.value as 'All' | RepairStatus)
                         }
-                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                        className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="All">Status: All</option>
                         <option value="Open">Open</option>
@@ -2264,27 +2597,92 @@ export function ManagementView({
                         <option value="Awaiting OTP">Awaiting OTP</option>
                         <option value="Resolved">Resolved</option>
                       </select>
-                      <label className="relative block w-full sm:w-44">
+                      <label className="relative col-span-2 block w-full sm:col-span-1 sm:w-44">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                           type="text"
                           value={repairSearch}
                           onChange={(e) => setRepairSearch(e.target.value)}
                           placeholder="Search ticket..."
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                          className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                         />
                       </label>
                       <button
                         type="button"
                         onClick={exportRepairsCsv}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                        className="col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 sm:col-span-1 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
                       </button>
                     </div>
                   </div>
-                  <div className="overflow-x-auto">
+
+                  {/* Mobile card list */}
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                    {filteredRepairs.length === 0 ? (
+                      <div className="px-4 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                        <p>No matching repair tickets.</p>
+                        {hasRepairFilters && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRepairBlockFilter('All');
+                              setRepairStatusFilter('All');
+                              setRepairSearch('');
+                            }}
+                            className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      filteredRepairs.map((issue) => (
+                        <div key={issue.id} className="space-y-2.5 px-4 py-3.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-semibold text-[#0F172A] dark:text-slate-100 leading-snug">
+                                {issue.title}
+                              </p>
+                              <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                {issue.id} · {issue.location}
+                              </p>
+                            </div>
+                            <StatusPill status={issue.status} />
+                          </div>
+                          <p className="text-[12.5px] text-slate-600 dark:text-slate-300">
+                            {issue.reportedByName} ({issue.reportedById}) · Tech: {issue.technician || 'Unassigned'}
+                          </p>
+                          <div className="flex items-center justify-end gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setModalTarget({ kind: 'issue', id: issue.id })}
+                              className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                            >
+                              Manage
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete issue ${issue.id}`}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'issue',
+                                  id: issue.id,
+                                  label: `${issue.id} · ${issue.title}`,
+                                })
+                              }
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full min-w-[640px] border-collapse text-left">
                       <thead>
                         <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -2386,13 +2784,14 @@ export function ManagementView({
                         key={m.day}
                         type="button"
                         onClick={() => setEditDay(m.day)}
-                        className={`rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-[40px] rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
                           editDay === m.day
                             ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
                             : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                         }`}
                       >
-                        {m.day}
+                        <span className="sm:hidden">{m.day.slice(0, 2)}</span>
+                        <span className="hidden sm:inline">{m.day}</span>
                       </button>
                     ))}
                   </div>
@@ -2872,6 +3271,13 @@ export function ManagementView({
           if (!deleting) setPendingDelete(null);
         }}
         onConfirm={handleExecuteDelete}
+      />
+
+      <MobileBottomNav
+        ariaLabel="Management console navigation"
+        items={MGMT_NAV_ITEMS}
+        activeId={section}
+        onSelect={setSection}
       />
     </div>
   );

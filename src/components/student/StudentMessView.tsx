@@ -245,7 +245,7 @@ export function StudentMessView({
                     key={item.day}
                     type="button"
                     onClick={() => setSelectedDay(item.day)}
-                    className={`rounded-lg py-1.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                    className={`min-h-[40px] rounded-lg py-1.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                       active
                         ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
                         : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'

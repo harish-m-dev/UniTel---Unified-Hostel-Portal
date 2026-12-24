@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react';
 import { deriveCollegeIdFromEmail } from '../../lib/dates';
 import type { ProfileDraft } from '../../hooks/useUniTelFirestore';
 import type { Role } from '../../types/unitel';
+import { ThemeToggle } from './ThemeToggle';
 import { UniTelLogo } from './UniTelLogo';
 
 interface ProfileSetupViewProps {
@@ -69,14 +70,17 @@ export function ProfileSetupView({
       <div className="w-full max-w-[460px] rounded-[20px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
         <div className="flex items-center justify-between gap-3">
           <UniTelLogo size="md" showText />
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-[12px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign out</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="compact" />
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-[12px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign out</span>
+            </button>
+          </div>
         </div>
 
         <h1 className="mt-6 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">

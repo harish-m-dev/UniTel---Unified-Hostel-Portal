@@ -63,7 +63,7 @@ export function StudentHomeView({
         <button
           type="button"
           onClick={onOpenWallet}
-          className="whitespace-nowrap shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+          className="min-h-[42px] whitespace-nowrap shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
         >
           Offline QR Wallet
         </button>
@@ -102,17 +102,17 @@ export function StudentHomeView({
         <h2 className="text-[16px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
           Quick actions
         </h2>
-        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
           <button
             type="button"
             onClick={() => onNavigate('leave')}
-            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2.5 sm:gap-3.5 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-4 sm:px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:bg-indigo-50/20 dark:hover:bg-slate-800/70 cursor-pointer"
+            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-3.5 sm:px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:bg-indigo-50/20 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] dark:bg-indigo-500/15">
               <CalendarArrowUp className="h-[19px] w-[19px] text-[#3730A3] dark:text-indigo-300" strokeWidth={1.9} />
             </span>
             <span className="text-center sm:text-left">
-              <span className="block text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">Leave</span>
+              <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">Leave</span>
               <span className="hidden sm:block text-[11.5px] text-slate-500 dark:text-slate-400">
                 Apply &amp; track passes
               </span>
@@ -122,14 +122,15 @@ export function StudentHomeView({
           <button
             type="button"
             onClick={() => onNavigate('mess')}
-            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2.5 sm:gap-3.5 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-4 sm:px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:bg-indigo-50/20 dark:hover:bg-slate-800/70 cursor-pointer"
+            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-3.5 sm:px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:bg-indigo-50/20 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] dark:bg-indigo-500/15">
               <Utensils className="h-[19px] w-[19px] text-[#3730A3] dark:text-indigo-300" strokeWidth={1.9} />
             </span>
             <span className="text-center sm:text-left">
-              <span className="block text-[13px] font-semibold text-[#0F172A] dark:text-slate-100 whitespace-nowrap">
-                Mess Tokens
+              <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#0F172A] dark:text-slate-100 whitespace-nowrap">
+                <span className="sm:hidden">Mess</span>
+                <span className="hidden sm:inline">Mess Tokens</span>
               </span>
               <span className="hidden sm:block text-[11.5px] text-slate-500 dark:text-slate-400">
                 QR passes &amp; weekly menu
@@ -140,13 +141,13 @@ export function StudentHomeView({
           <button
             type="button"
             onClick={() => onNavigate('repairs')}
-            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2.5 sm:gap-3.5 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-4 sm:px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:bg-indigo-50/20 dark:hover:bg-slate-800/70 cursor-pointer"
+            className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3.5 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-3.5 sm:px-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-indigo-200 dark:hover:border-indigo-500/40 hover:bg-indigo-50/20 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF2FF] dark:bg-indigo-500/15">
               <Wrench className="h-[19px] w-[19px] text-[#3730A3] dark:text-indigo-300" strokeWidth={1.9} />
             </span>
             <span className="text-center sm:text-left">
-              <span className="block text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">Repairs</span>
+              <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">Repairs</span>
               <span className="hidden sm:block text-[11.5px] text-slate-500 dark:text-slate-400">
                 Report faults &amp; OTP
               </span>

@@ -8,6 +8,7 @@ import {
   isAllowedEmail,
 } from '../../lib/firebase';
 import type { Role } from '../../types/unitel';
+import { ThemeToggle } from './ThemeToggle';
 import { UniTelLogo } from './UniTelLogo';
 
 interface AuthGateProps {
@@ -81,7 +82,10 @@ export function AuthGate({
   const activePortal = PORTALS.find((p) => p.id === selectedRole) ?? PORTALS[0];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16] px-4 py-10">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16] px-4 py-10">
+      <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <ThemeToggle variant="compact" />
+      </div>
       <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-[0_14px_40px_-20px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_45px_-20px_rgba(0,0,0,0.65)]">
         <div className="flex flex-col items-center text-center">
           <UniTelLogo size="lg" showText />

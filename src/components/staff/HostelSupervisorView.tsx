@@ -8,7 +8,6 @@ import {
   Plus,
   Search,
   Trash2,
-  UserCircle,
   Users,
   Utensils,
   Wrench,
@@ -37,8 +36,14 @@ import {
 } from '../../types/unitel';
 import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
 import { DetailModal } from '../shared/DetailModal';
+import {
+  MobileBottomNav,
+  MobileTopHeader,
+  type NavItemConfig,
+} from '../shared/MobileNavChrome';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
+import { ThemeToggle } from '../shared/ThemeToggle';
 import { UniTelLogo } from '../shared/UniTelLogo';
 
 interface HostelSupervisorViewProps {
@@ -73,10 +78,19 @@ interface HostelSupervisorViewProps {
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
   onDeleteCircular: (circularId: string) => Promise<void>;
+  onSwitchPortal?: (role: Role) => void;
   onOpenProfile: () => void;
   onSignOut: () => void;
   onToast: (message: string, tone?: 'default' | 'error') => void;
 }
+
+const SUPERVISOR_NAV_ITEMS: readonly NavItemConfig<SupervisorSection>[] = [
+  { id: 'issues', label: 'Open issues', mobileLabel: 'Issues', icon: Wrench },
+  { id: 'records', label: 'Records', mobileLabel: 'Records', icon: FileText },
+  { id: 'mess', label: 'Mess menu', mobileLabel: 'Mess', icon: Utensils },
+  { id: 'circulars', label: 'Circulars', mobileLabel: 'Notices', icon: Megaphone },
+  { id: 'team', label: 'Users & Techs', mobileLabel: 'Team', icon: Users },
+];
 
 type UnifiedRecord = {
   id: string;
@@ -129,6 +143,7 @@ export function HostelSupervisorView({
   onUpdateDayMenu,
   onAddCircular,
   onDeleteCircular,
+  onSwitchPortal,
   onOpenProfile,
   onSignOut,
   onToast,
@@ -528,51 +543,26 @@ export function HostelSupervisorView({
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] dark:bg-[#090D16] lg:flex-row">
-      {/* Compact mobile top brand bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 backdrop-blur lg:hidden">
-        <UniTelLogo size="sm" showText />
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            aria-label="Edit profile"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            <UserCircle className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign out</span>
-          </button>
-        </div>
-      </header>
+      <MobileTopHeader
+        onOpenProfile={onOpenProfile}
+        onSignOut={onSignOut}
+      />
 
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[68px] items-center border-b border-slate-100 dark:border-slate-800 px-5 lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen">
+        <div className="flex h-[72px] shrink-0 items-center border-b border-slate-200/80 dark:border-slate-800 px-5">
           <UniTelLogo size="md" showText />
         </div>
 
-        <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 dark:text-slate-500 lg:block">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+          <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 dark:text-slate-500">
             WORKSPACE
           </p>
           <nav
             aria-label="Hostel supervisor workspace"
-            className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+            className="flex flex-col gap-1"
           >
-            {(
-              [
-                { id: 'issues', label: 'Open issues', icon: Wrench },
-                { id: 'records', label: 'Records', icon: FileText },
-                { id: 'mess', label: 'Mess menu', icon: Utensils },
-                { id: 'circulars', label: 'Circulars', icon: Megaphone },
-                { id: 'team', label: 'Users & Techs', icon: Users },
-              ] as const
-            ).map((item) => {
+            {SUPERVISOR_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
@@ -594,11 +584,12 @@ export function HostelSupervisorView({
           </nav>
         </div>
 
-        <div className="hidden border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
+        <div className="border-t border-slate-100 dark:border-slate-800 p-4 space-y-3">
+          <ThemeToggle variant="segmented" />
           <button
             type="button"
             onClick={onOpenProfile}
-            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
+            className="w-full rounded-xl p-2 -mx-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <p className="truncate text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
               {profile.name}
@@ -613,7 +604,7 @@ export function HostelSupervisorView({
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -622,9 +613,9 @@ export function HostelSupervisorView({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 sm:px-7 lg:h-[72px] lg:flex-nowrap lg:py-0">
           <div>
-            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
+            <h1 className="text-[19px] sm:text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
               Hostel supervisor
             </h1>
             <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400 lg:hidden">
@@ -634,7 +625,7 @@ export function HostelSupervisorView({
           <button
             type="button"
             onClick={() => setShowNoticeModal(true)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
             <span>Post circular</span>
@@ -663,15 +654,15 @@ export function HostelSupervisorView({
           ))}
         </div>
 
-        <main className="flex-1 p-4 sm:p-7">
+        <main className="flex-1 p-4 pb-24 sm:p-7 lg:pb-7">
           <div className="min-w-0 space-y-6">
             {section === 'issues' && (
               <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
                   <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                     Open issues
                   </h2>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     <div className="relative">
                       <select
                         aria-label="Filter issues by block"
@@ -679,7 +670,7 @@ export function HostelSupervisorView({
                         onChange={(e) =>
                           setBlockFilter(e.target.value as 'All' | BlockName)
                         }
-                        className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-2 pl-3 pr-8 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         {BLOCK_FILTERS.map((b) => (
                           <option key={b} value={b}>
@@ -697,7 +688,7 @@ export function HostelSupervisorView({
                         onChange={(e) =>
                           setStatusFilter(e.target.value as 'All' | RepairStatus)
                         }
-                        className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-2 pl-3 pr-8 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         {STATUS_FILTERS.map((s) => (
                           <option key={s} value={s}>
@@ -710,7 +701,64 @@ export function HostelSupervisorView({
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile card list (zero horizontal scroll) */}
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                  {filteredIssues.length === 0 ? (
+                    <p className="px-4 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                      No repair issues reported yet.
+                    </p>
+                  ) : (
+                    filteredIssues.map((issue) => {
+                      const selected =
+                        inspectorMode?.kind === 'issue' && activeIssue?.id === issue.id;
+                      return (
+                        <div
+                          key={issue.id}
+                          onClick={() => handleSelectIssue(issue)}
+                          className={`flex items-start justify-between gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                              : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                {issue.title}
+                              </p>
+                              <StatusPill status={issue.status} />
+                            </div>
+                            <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                              {issue.id} · {issue.location}
+                            </p>
+                            <p className="text-[12px] text-slate-600 dark:text-slate-300">
+                              {issue.nextStep}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Delete issue ${issue.id}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPendingDelete({
+                                kind: 'issue',
+                                id: issue.id,
+                                title: issue.title,
+                                label: `${issue.id} • ${issue.title}`,
+                              });
+                            }}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[600px] border-collapse text-left">
                     <thead>
                       <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -790,19 +838,19 @@ export function HostelSupervisorView({
 
             {(section === 'issues' || section === 'records') && (
               <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                     <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                       Records
                     </h2>
                     {section === 'records' && (
-                      <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                      <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 sm:inline-flex">
                         {(['All', 'Resident', 'Leave', 'Repair'] as const).map((type) => (
                           <button
                             key={type}
                             type="button"
                             onClick={() => setRecordTypeFilter(type)}
-                            className={`rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                            className={`min-h-[34px] rounded-lg px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                               recordTypeFilter === type
                                 ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
                                 : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
@@ -822,12 +870,114 @@ export function HostelSupervisorView({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Find record..."
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-2 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile card list (zero horizontal scroll) */}
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                  {visibleRecords.length === 0 ? (
+                    <p className="px-4 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                      No matching records yet.
+                    </p>
+                  ) : (
+                    visibleRecords.map((rec) => {
+                      const matchUser =
+                        rec.type === 'Resident'
+                          ? users.find((u) => `user-${u.uid}` === rec.key) ?? null
+                          : null;
+                      const matchLeave =
+                        rec.type === 'Leave'
+                          ? leaveRequests.find((l) => l.id === rec.id) ?? null
+                          : null;
+                      const matchRepair =
+                        rec.type === 'Repair'
+                          ? repairs.find((r) => r.id === rec.id) ?? null
+                          : null;
+                      const canDelete =
+                        rec.type === 'Resident'
+                          ? Boolean(matchUser && matchUser.uid !== profile.uid)
+                          : rec.type === 'Leave'
+                            ? Boolean(matchLeave)
+                            : Boolean(matchRepair);
+
+                      return (
+                        <div
+                          key={rec.key}
+                          className="flex items-start justify-between gap-3 px-4 py-3.5"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 tabular-nums">
+                              {rec.id} · {rec.type}
+                            </p>
+                            <p className="text-[13.5px] font-medium text-[#0F172A] dark:text-slate-100">
+                              {rec.detail}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (matchRepair) {
+                                  handleSelectIssue(matchRepair);
+                                } else if (matchUser) {
+                                  setInspectorMode({
+                                    kind: 'resident',
+                                    uid: matchUser.uid,
+                                  });
+                                } else if (matchLeave) {
+                                  setInspectorMode({
+                                    kind: 'leave',
+                                    leaveId: matchLeave.id,
+                                  });
+                                }
+                              }}
+                              className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 cursor-pointer"
+                            >
+                              {rec.action}
+                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                aria-label={`Delete ${rec.type.toLowerCase()} ${rec.id}`}
+                                onClick={() => {
+                                  if (matchUser) {
+                                    setPendingDelete({
+                                      kind: 'resident',
+                                      uid: matchUser.uid,
+                                      role: matchUser.role,
+                                      label: matchUser.name,
+                                    });
+                                  } else if (matchLeave) {
+                                    setPendingDelete({
+                                      kind: 'leave',
+                                      id: matchLeave.id,
+                                      label: `${matchLeave.id} • ${matchLeave.studentName}`,
+                                    });
+                                  } else if (matchRepair) {
+                                    setPendingDelete({
+                                      kind: 'issue',
+                                      id: matchRepair.id,
+                                      title: matchRepair.title,
+                                      label: `${matchRepair.id} • ${matchRepair.title}`,
+                                    });
+                                  }
+                                }}
+                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
                       <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -966,13 +1116,14 @@ export function HostelSupervisorView({
                       key={m.day}
                       type="button"
                       onClick={() => setEditDay(m.day)}
-                      className={`rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-[40px] rounded-lg py-1.5 text-[11.5px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
                         editDay === m.day
                           ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                       }`}
                     >
-                      {m.day}
+                      <span className="sm:hidden">{m.day.slice(0, 2)}</span>
+                      <span className="hidden sm:inline">{m.day}</span>
                     </button>
                   ))}
                 </div>
@@ -1180,78 +1331,133 @@ export function HostelSupervisorView({
                   </form>
 
                   {staffInvites.length > 0 && (
-                    <div className="mt-4 overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
-                      <table className="w-full min-w-[540px] border-collapse text-left">
-                        <thead>
-                          <tr className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
-                            <th className="py-2 pr-4">Staff member</th>
-                            <th className="px-3 py-2">Staff ID &amp; Dept</th>
-                            <th className="px-3 py-2">Role</th>
-                            <th className="px-3 py-2">Status</th>
-                            <th className="py-2 pl-3 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
-                          {staffInvites.map((inv) => {
-                            const signedIn = users.some(
-                              (u) =>
-                                u.email.trim().toLowerCase() ===
-                                inv.email.trim().toLowerCase(),
-                            );
-                            return (
-                              <tr
-                                key={inv.id}
-                                className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
-                              >
-                                <td className="py-2.5 pr-4">
-                                  <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                    <>
+                      {/* Mobile card list */}
+                      <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                        {staffInvites.map((inv) => {
+                          const signedIn = users.some(
+                            (u) =>
+                              u.email.trim().toLowerCase() ===
+                              inv.email.trim().toLowerCase(),
+                          );
+                          return (
+                            <div
+                              key={inv.id}
+                              className="flex items-start justify-between gap-3 py-3.5"
+                            >
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
                                     {inv.name}
                                   </p>
-                                  <p className="text-[12px] text-slate-500 dark:text-slate-400">
-                                    {inv.email}
-                                  </p>
-                                </td>
-                                <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 tabular-nums">
-                                  {inv.staffId} • {inv.department}
-                                </td>
-                                <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-slate-200">
-                                  {inv.role === 'tutor'
-                                    ? 'Resident Tutor'
-                                    : 'Hostel Supervisor'}
-                                </td>
-                                <td className="px-3 py-2.5">
                                   <StatusPill
                                     status={signedIn ? 'Approved' : 'Scheduled'}
                                     label={signedIn ? 'Active' : 'Invited'}
                                   />
-                                </td>
-                                <td className="py-2.5 pl-3 text-right">
-                                  <button
-                                    type="button"
-                                    aria-label={`Remove authorization for ${inv.name}`}
-                                    onClick={() =>
-                                      setPendingDelete({
-                                        kind: 'staffInvite',
-                                        id: inv.id,
-                                        label: inv.name,
-                                      })
-                                    }
-                                    className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                                </div>
+                                <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                                  {inv.email}
+                                </p>
+                                <p className="text-[12px] text-slate-600 dark:text-slate-300 tabular-nums">
+                                  {inv.staffId} · {inv.department} ·{' '}
+                                  {inv.role === 'tutor'
+                                    ? 'Resident Tutor'
+                                    : 'Hostel Supervisor'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                aria-label={`Remove authorization for ${inv.name}`}
+                                onClick={() =>
+                                  setPendingDelete({
+                                    kind: 'staffInvite',
+                                    id: inv.id,
+                                    label: inv.name,
+                                  })
+                                }
+                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Desktop table */}
+                      <div className="mt-4 hidden md:block overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
+                        <table className="w-full min-w-[540px] border-collapse text-left">
+                          <thead>
+                            <tr className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
+                              <th className="py-2 pr-4">Staff member</th>
+                              <th className="px-3 py-2">Staff ID &amp; Dept</th>
+                              <th className="px-3 py-2">Role</th>
+                              <th className="px-3 py-2">Status</th>
+                              <th className="py-2 pl-3 text-right">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
+                            {staffInvites.map((inv) => {
+                              const signedIn = users.some(
+                                (u) =>
+                                  u.email.trim().toLowerCase() ===
+                                  inv.email.trim().toLowerCase(),
+                              );
+                              return (
+                                <tr
+                                  key={inv.id}
+                                  className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                                >
+                                  <td className="py-2.5 pr-4">
+                                    <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                                      {inv.name}
+                                    </p>
+                                    <p className="text-[12px] text-slate-500 dark:text-slate-400">
+                                      {inv.email}
+                                    </p>
+                                  </td>
+                                  <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 tabular-nums">
+                                    {inv.staffId} • {inv.department}
+                                  </td>
+                                  <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-slate-200">
+                                    {inv.role === 'tutor'
+                                      ? 'Resident Tutor'
+                                      : 'Hostel Supervisor'}
+                                  </td>
+                                  <td className="px-3 py-2.5">
+                                    <StatusPill
+                                      status={signedIn ? 'Approved' : 'Scheduled'}
+                                      label={signedIn ? 'Active' : 'Invited'}
+                                    />
+                                  </td>
+                                  <td className="py-2.5 pl-3 text-right">
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove authorization for ${inv.name}`}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: 'staffInvite',
+                                          id: inv.id,
+                                          label: inv.name,
+                                        })
+                                      }
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </section>
 
                 <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
-                  <div className="px-5 py-4">
+                  <div className="px-4 py-4 sm:px-5">
                     <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Registered accounts &amp; roles
                     </h2>
@@ -1260,7 +1466,77 @@ export function HostelSupervisorView({
                       Hostel Supervisor.
                     </p>
                   </div>
-                  <div className="overflow-x-auto">
+
+                  {/* Mobile card list (zero horizontal scroll) */}
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                    {visibleUsers.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                        No registered users yet.
+                      </p>
+                    ) : (
+                      visibleUsers.map((u) => (
+                        <div key={u.uid} className="space-y-2.5 px-4 py-3.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                {u.name}
+                              </p>
+                              <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                                {u.email}
+                              </p>
+                              <p className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-300 tabular-nums">
+                                {u.role === 'student'
+                                  ? `${u.collegeId} · ${u.block}-${u.room}`
+                                  : `${u.collegeId} · ${u.department}`}
+                              </p>
+                            </div>
+                            {u.uid !== profile.uid ? (
+                              <button
+                                type="button"
+                                aria-label={`Delete account ${u.name}`}
+                                onClick={() =>
+                                  setPendingDelete({
+                                    kind: 'resident',
+                                    uid: u.uid,
+                                    role: u.role,
+                                    label: u.name,
+                                  })
+                                }
+                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            ) : (
+                              <span className="text-[11.5px] font-medium text-slate-400 dark:text-slate-500">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          <select
+                            aria-label={`Role for ${u.name}`}
+                            value={u.role}
+                            onChange={async (e) => {
+                              const nextRole = e.target.value as Role;
+                              try {
+                                await onUpdateUserRecord(u.uid, { role: nextRole });
+                                onToast(`${u.name} updated to ${nextRole}.`);
+                              } catch {
+                                onToast('Could not update role.', 'error');
+                              }
+                            }}
+                            className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                          >
+                            <option value="student">Student</option>
+                            <option value="tutor">Resident Tutor</option>
+                            <option value="supervisor">Hostel Supervisor</option>
+                          </select>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Desktop table */}
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full min-w-[540px] border-collapse text-left">
                       <thead>
                         <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -1921,6 +2197,13 @@ export function HostelSupervisorView({
           if (!deletingItem) setPendingDelete(null);
         }}
         onConfirm={handleExecuteDelete}
+      />
+
+      <MobileBottomNav
+        ariaLabel="Hostel supervisor navigation"
+        items={SUPERVISOR_NAV_ITEMS}
+        activeId={section}
+        onSelect={setSection}
       />
     </div>
   );

@@ -350,7 +350,7 @@ export function StudentRepairsView({
                   </div>
                 ) : (
                   <form onSubmit={handleVerifyOtp} className="space-y-2.5">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
                       <input
                         type="text"
                         inputMode="numeric"
@@ -360,12 +360,12 @@ export function StudentRepairsView({
                           setOtpInput(e.target.value);
                           setOtpError(null);
                         }}
-                        placeholder="Enter code"
+                        placeholder="Enter 4-digit code"
                         className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                       />
                       <button
                         type="submit"
-                        className="whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+                        className="min-h-[42px] whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                       >
                         Verify &amp; resolve
                       </button>

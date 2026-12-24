@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
   Trash2,
-  UserCircle,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -34,14 +33,21 @@ import {
   type LeaveStage,
   type RepairIssue,
   type RepairStatus,
+  type Role,
   type Technician,
   type TutorSection,
   type UserProfile,
 } from '../../types/unitel';
 import { ConfirmDeleteModal } from '../shared/ConfirmDeleteModal';
 import { DetailModal } from '../shared/DetailModal';
+import {
+  MobileBottomNav,
+  MobileTopHeader,
+  type NavItemConfig,
+} from '../shared/MobileNavChrome';
 import { PostCircularModal } from '../shared/PostCircularModal';
 import { StatusPill } from '../shared/StatusPill';
+import { ThemeToggle } from '../shared/ThemeToggle';
 import { UniTelLogo } from '../shared/UniTelLogo';
 import { EnrollStudentModal } from './EnrollStudentModal';
 
@@ -75,10 +81,18 @@ interface ResidentTutorViewProps {
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
   onDeleteCircular: (circularId: string) => Promise<void>;
+  onSwitchPortal?: (role: Role) => void;
   onOpenProfile: () => void;
   onSignOut: () => void;
   onToast: (message: string, tone?: 'default' | 'error') => void;
 }
+
+const TUTOR_NAV_ITEMS: readonly NavItemConfig<TutorSection>[] = [
+  { id: 'leave', label: 'Leave requests', mobileLabel: 'Leaves', icon: CalendarArrowUp },
+  { id: 'students', label: 'Students', mobileLabel: 'Students', icon: Users },
+  { id: 'complaints', label: 'Open complaints', mobileLabel: 'Issues', icon: List },
+  { id: 'circulars', label: 'Circulars & alerts', mobileLabel: 'Notices', icon: Megaphone },
+];
 
 const LEAVE_FILTER_OPTIONS = [
   'Pending',
@@ -109,6 +123,7 @@ export function ResidentTutorView({
   onDeleteRepairIssue,
   onAddCircular,
   onDeleteCircular,
+  onSwitchPortal,
   onOpenProfile,
   onSignOut,
   onToast,
@@ -440,50 +455,26 @@ export function ResidentTutorView({
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] dark:bg-[#090D16] lg:flex-row">
-      {/* Compact mobile top brand bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 backdrop-blur lg:hidden">
-        <UniTelLogo size="sm" showText />
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            aria-label="Edit profile"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            <UserCircle className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign out</span>
-          </button>
-        </div>
-      </header>
+      <MobileTopHeader
+        onOpenProfile={onOpenProfile}
+        onSignOut={onSignOut}
+      />
 
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[68px] items-center border-b border-slate-100 dark:border-slate-800 px-5 lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen">
+        <div className="flex h-[72px] shrink-0 items-center border-b border-slate-200/80 dark:border-slate-800 px-5">
           <UniTelLogo size="md" showText />
         </div>
 
-        <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 dark:text-slate-500 lg:block">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+          <p className="mb-2 px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 dark:text-slate-500">
             WORKSPACE
           </p>
           <nav
             aria-label="Resident tutor workspace"
-            className="flex flex-row gap-1.5 overflow-x-auto lg:flex-col lg:gap-1"
+            className="flex flex-col gap-1"
           >
-            {(
-              [
-                { id: 'leave', label: 'Leave requests', icon: CalendarArrowUp },
-                { id: 'students', label: 'Students', icon: Users },
-                { id: 'complaints', label: 'Open complaints', icon: List },
-                { id: 'circulars', label: 'Circulars & alerts', icon: Megaphone },
-              ] as const
-            ).map((item) => {
+            {TUTOR_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
@@ -508,11 +499,12 @@ export function ResidentTutorView({
           </nav>
         </div>
 
-        <div className="hidden border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
+        <div className="border-t border-slate-100 dark:border-slate-800 p-4 space-y-3">
+          <ThemeToggle variant="segmented" />
           <button
             type="button"
             onClick={onOpenProfile}
-            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
+            className="w-full rounded-xl p-2 -mx-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <p className="truncate text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
               {profile.name}
@@ -527,7 +519,7 @@ export function ResidentTutorView({
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -536,9 +528,9 @@ export function ResidentTutorView({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 sm:px-7 lg:h-[72px] lg:flex-nowrap lg:py-0">
           <div>
-            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
+            <h1 className="text-[19px] sm:text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
               Resident tutor
             </h1>
             <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400 lg:hidden">
@@ -549,7 +541,7 @@ export function ResidentTutorView({
             <button
               type="button"
               onClick={() => setShowEnrollModal(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#3730A3]/25 dark:border-indigo-500/40 bg-[#EEF2FF] dark:bg-indigo-500/15 px-3.5 py-2 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-500/25 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#3730A3]/25 dark:border-indigo-500/40 bg-[#EEF2FF] dark:bg-indigo-500/15 px-3 sm:px-3.5 py-2 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-500/25 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" strokeWidth={2.2} />
               <span>Add student</span>
@@ -557,7 +549,7 @@ export function ResidentTutorView({
             <button
               type="button"
               onClick={() => setShowNoticeModal(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 sm:px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
               <span>Issue circular</span>
@@ -587,26 +579,26 @@ export function ResidentTutorView({
           ))}
         </div>
 
-        <main className="flex-1 p-4 sm:p-7">
+        <main className="flex-1 p-4 pb-24 sm:p-7 lg:pb-7">
           <div className="min-w-0 space-y-6">
             {section === 'leave' && (
               <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
                   <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                     Leave requests
                   </h2>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="relative block">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <label className="relative block w-full sm:w-44">
                       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search..."
-                        className="w-36 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-2 pl-8 pr-2.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
-                    <div className="relative">
+                    <div className="relative w-full sm:w-auto">
                       <select
                         aria-label="Filter leave requests by status"
                         value={statusFilter}
@@ -615,7 +607,7 @@ export function ResidentTutorView({
                             e.target.value as (typeof LEAVE_FILTER_OPTIONS)[number],
                           )
                         }
-                        className="appearance-none rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-white dark:bg-slate-900 py-2 pl-3 pr-8 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer sm:w-auto"
                       >
                         {LEAVE_FILTER_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
@@ -628,7 +620,66 @@ export function ResidentTutorView({
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile card list (zero horizontal scroll) */}
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                  {filteredLeaves.length === 0 ? (
+                    <p className="px-4 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                      No leave requests yet.
+                    </p>
+                  ) : (
+                    filteredLeaves.map((req) => {
+                      const selected = activeLeave?.id === req.id && detailKind === 'leave';
+                      return (
+                        <div
+                          key={req.id}
+                          onClick={() => {
+                            setSelectedLeaveId(req.id);
+                            setDetailKind('leave');
+                          }}
+                          className={`flex items-start justify-between gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                              : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                {req.studentName}
+                              </p>
+                              <StatusPill status={req.stage} />
+                            </div>
+                            <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                              {req.id} · {req.studentId}
+                            </p>
+                            <p className="text-[12.5px] text-slate-600 dark:text-slate-300 tabular-nums">
+                              {formatDateRange(req.fromDate, req.returnDate)} · {req.destination}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Delete leave ${req.id}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPendingDelete({
+                                kind: 'leave',
+                                id: req.id,
+                                title: `Leave request ${req.id}`,
+                                description: `Permanently delete ${req.studentName}'s leave request (${formatDateRange(req.fromDate, req.returnDate)})?`,
+                              });
+                            }}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
                       <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -721,7 +772,73 @@ export function ResidentTutorView({
                   </span>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile card list (zero horizontal scroll) */}
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                  {visibleComplaints.length === 0 ? (
+                    <p className="px-4 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                      No open complaints right now.
+                    </p>
+                  ) : (
+                    visibleComplaints.map((issue) => {
+                      const selected =
+                        section === 'complaints' &&
+                        activeComplaint?.id === issue.id &&
+                        detailKind === 'complaint';
+                      return (
+                        <div
+                          key={issue.id}
+                          onClick={() => {
+                            setSelectedComplaintId(issue.id);
+                            setDetailKind('complaint');
+                          }}
+                          className={`flex items-start justify-between gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                              : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                {issue.title}
+                              </p>
+                              <StatusPill status={issue.status} />
+                            </div>
+                            <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                              {issue.id} · {issue.location}
+                            </p>
+                            <p className="text-[12px] text-slate-600 dark:text-slate-300 tabular-nums">
+                              {issue.visitWindow
+                                ? issue.visitWindow
+                                : issue.isShared
+                                  ? `${issue.upvotes} upvote${issue.upvotes === 1 ? '' : 's'}`
+                                  : issue.nextStep}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Delete issue ${issue.id}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPendingDelete({
+                                kind: 'complaint',
+                                id: issue.id,
+                                title: `Issue ${issue.id}`,
+                                description: `Permanently delete "${issue.title}" (${issue.location})?`,
+                              });
+                            }}
+                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
                       <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -808,7 +925,7 @@ export function ResidentTutorView({
 
             {section === 'students' && (
               <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
                   <div>
                     <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                       Enrolled students
@@ -817,74 +934,157 @@ export function ResidentTutorView({
                       Only students enrolled here can sign in through the Student portal.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="relative block">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <label className="relative block w-full sm:w-48">
                       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       <input
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
                         placeholder="Search students..."
-                        className="w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-2 pl-8 pr-2.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        downloadCsv(
-                          'unitel-students-roster.csv',
-                          [
-                            'Name',
-                            'Register No',
-                            'Email',
-                            'Dept & Sec',
-                            'Age',
-                            'Blood Group',
-                            'Block',
-                            'Room',
-                            'Phone',
-                            'Parent Name',
-                            'Parent Phone',
-                            'Address',
-                            'Enrolled By',
-                            'Enrolled On',
-                          ],
-                          filteredStudents.map((s) => [
-                            s.name,
-                            s.registerNo,
-                            s.email,
-                            s.deptAndSec,
-                            s.age,
-                            s.bloodGroup,
-                            s.block,
-                            s.room,
-                            s.phone,
-                            s.parentName,
-                            s.parentPhone,
-                            s.address,
-                            s.enrolledByName,
-                            s.enrolledOn,
-                          ]),
-                        );
-                        onToast('Student roster exported as CSV.');
-                      }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 whitespace-nowrap cursor-pointer"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowEnrollModal(true)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Enroll</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          downloadCsv(
+                            'unitel-students-roster.csv',
+                            [
+                              'Name',
+                              'Register No',
+                              'Email',
+                              'Dept & Sec',
+                              'Age',
+                              'Blood Group',
+                              'Block',
+                              'Room',
+                              'Phone',
+                              'Parent Name',
+                              'Parent Phone',
+                              'Address',
+                              'Enrolled By',
+                              'Enrolled On',
+                            ],
+                            filteredStudents.map((s) => [
+                              s.name,
+                              s.registerNo,
+                              s.email,
+                              s.deptAndSec,
+                              s.age,
+                              s.bloodGroup,
+                              s.block,
+                              s.room,
+                              s.phone,
+                              s.parentName,
+                              s.parentPhone,
+                              s.address,
+                              s.enrolledByName,
+                              s.enrolledOn,
+                            ]),
+                          );
+                          onToast('Student roster exported as CSV.');
+                        }}
+                        className="inline-flex min-h-[38px] flex-1 sm:flex-initial items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 whitespace-nowrap cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>CSV</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowEnrollModal(true)}
+                        className="inline-flex min-h-[38px] flex-1 sm:flex-initial items-center justify-center gap-1 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Enroll</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile card list (zero horizontal scroll) */}
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 md:hidden">
+                  {filteredStudents.length === 0 ? (
+                    <p className="px-4 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
+                      No students enrolled yet. Tap <strong>Add student</strong> to enroll a resident.
+                    </p>
+                  ) : (
+                    filteredStudents.map((stu) => {
+                      const selected =
+                        detailKind === 'student' && activeStudent?.id === stu.id;
+                      const signedIn = signedInEmails.has(stu.email.toLowerCase());
+                      return (
+                        <div
+                          key={stu.id}
+                          onClick={() => {
+                            setSelectedStudentId(stu.id);
+                            setDetailKind('student');
+                          }}
+                          className={`flex items-start justify-between gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                              : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                                {stu.name}
+                              </p>
+                              <StatusPill
+                                status={signedIn ? 'Approved' : 'Upcoming'}
+                                label={signedIn ? 'Active' : 'Enrolled'}
+                              />
+                            </div>
+                            <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                              {stu.email}
+                            </p>
+                            <p className="text-[12px] text-slate-600 dark:text-slate-300 tabular-nums">
+                              {stu.registerNo} · {stu.deptAndSec} · {stu.block}/{stu.room} ·{' '}
+                              <span className="font-semibold text-[#BE123C] dark:text-rose-400">
+                                {stu.bloodGroup}
+                              </span>
+                            </p>
+                          </div>
+                          <div
+                            className="flex shrink-0 items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedStudentId(stu.id);
+                                setDetailKind('student');
+                              }}
+                              className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${stu.name}`}
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'student',
+                                  id: stu.id,
+                                  title: stu.name,
+                                  description: `Delete ${stu.name} (${stu.registerNo}) from the roster? Their student portal login will be revoked immediately until re-enrolled.`,
+                                })
+                              }
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[600px] border-collapse text-left">
                     <thead>
                       <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -1567,6 +1767,16 @@ export function ResidentTutorView({
           setSelectedStudentId(stu.id);
           setSection('students');
           onToast(`Enrolled ${stu.name} (${stu.registerNo}).`);
+        }}
+      />
+
+      <MobileBottomNav
+        ariaLabel="Resident tutor navigation"
+        items={TUTOR_NAV_ITEMS}
+        activeId={section}
+        onSelect={(next) => {
+          setSection(next);
+          setDetailKind(null);
         }}
       />
     </div>

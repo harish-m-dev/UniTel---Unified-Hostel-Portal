@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, Trash2, X } from 'lucide-react';
 import type { ProfileDraft } from '../../hooks/useUniTelFirestore';
-import type { UserProfile } from '../../types/unitel';
+import type { Role, UserProfile } from '../../types/unitel';
 
 interface ProfileModalProps {
   open: boolean;
   profile: UserProfile;
   isAdmin?: boolean;
+  activePortal?: Role;
+  onSwitchPortal?: (role: Role) => void;
   onClose: () => void;
   onSave: (updates: Partial<ProfileDraft>) => Promise<void>;
   onSaved: () => void;
@@ -18,6 +20,8 @@ export function ProfileModal({
   open,
   profile,
   isAdmin = false,
+  activePortal,
+  onSwitchPortal,
   onClose,
   onSave,
   onSaved,
@@ -209,6 +213,43 @@ export function ProfileModal({
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {isAdmin && onSwitchPortal && (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-3 lg:hidden">
+            <p className="mb-2 text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
+              Switch portal view
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'management', label: 'Management' },
+                  { id: 'supervisor', label: 'Supervisor' },
+                  { id: 'tutor', label: 'Resident Tutor' },
+                  { id: 'student', label: 'Student' },
+                ] as const
+              ).map((opt) => {
+                const current = activePortal === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      onSwitchPortal(opt.id);
+                      onClose();
+                    }}
+                    className={`min-h-[38px] rounded-lg px-2.5 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                      current
+                        ? 'bg-[#3730A3] dark:bg-indigo-600 text-white'
+                        : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <label className="block space-y-1">
