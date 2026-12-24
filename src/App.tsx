@@ -11,6 +11,7 @@ import { UniTelLogo } from './components/shared/UniTelLogo';
 import { HostelSupervisorView } from './components/staff/HostelSupervisorView';
 import { ManagementView } from './components/staff/ManagementView';
 import { ResidentTutorView } from './components/staff/ResidentTutorView';
+import { StudentAccessRequestView } from './components/student/StudentAccessRequestView';
 import { StudentAppShell } from './components/student/StudentAppShell';
 import { StudentHomeView } from './components/student/StudentHomeView';
 import { StudentLeaveView } from './components/student/StudentLeaveView';
@@ -39,6 +40,7 @@ import type {
   RepairStatus,
   Role,
   StaffInvite,
+  StudentRequest,
   StudentTab,
   Technician,
   UserProfile,
@@ -159,6 +161,9 @@ interface PortalViewData {
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
   deleteCircular: (circularId: string) => Promise<void>;
+  studentRequests?: StudentRequest[];
+  approveStudentRequest?: (requestId: string) => Promise<void>;
+  declineStudentRequest?: (requestId: string) => Promise<void>;
 }
 
 function useToast() {
@@ -342,6 +347,9 @@ function PortalShell({
             onDeleteRepairIssue={data.deleteRepairIssue}
             onAddCircular={data.addCircular}
             onDeleteCircular={data.deleteCircular}
+            studentRequests={data.studentRequests ?? []}
+            onApproveStudentRequest={data.approveStudentRequest ?? (async () => {})}
+            onDeclineStudentRequest={data.declineStudentRequest ?? (async () => {})}
             onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
             onOpenProfile={() => setProfileOpen(true)}
             onSignOut={onSignOut}
@@ -430,6 +438,9 @@ function PortalShell({
             onUpdateDayMenu={data.updateDayMenu}
             onAddCircular={data.addCircular}
             onDeleteCircular={data.deleteCircular}
+            studentRequests={data.studentRequests ?? []}
+            onApproveStudentRequest={data.approveStudentRequest ?? (async () => {})}
+            onDeclineStudentRequest={data.declineStudentRequest ?? (async () => {})}
             onSwitchPortal={canSwitchPortals ? onChangePortal : undefined}
             onOpenProfile={() => setProfileOpen(true)}
             onSignOut={onSignOut}
@@ -513,37 +524,13 @@ function UniTelWorkspace({
 
   if (db.enrollmentMissing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16] p-4">
-        <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <h1 className="mt-4 text-[20px] font-bold text-[#0F172A] dark:text-slate-100">
-            Not enrolled yet
-          </h1>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
-            Your email (<span className="font-semibold text-[#0F172A] dark:text-slate-100">{user.email}</span>)
-            has not been added to the hostel roster yet. Students must be enrolled by a{' '}
-            <span className="font-semibold">Resident Tutor</span>, and staff must be added
-            under <span className="font-semibold">Users &amp; Techs</span> by the Hostel
-            Supervisor.
-          </p>
-          <button
-            type="button"
-            onClick={() => void db.recheckEnrollment()}
-            className="mt-6 w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
-          >
-            Check enrollment again
-          </button>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="mt-2.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
+      <StudentAccessRequestView
+        user={user}
+        pendingRequest={db.pendingStudentRequest}
+        onRequestAccess={db.submitStudentAccessRequest}
+        onCancelRequest={db.cancelStudentAccessRequest}
+        onSignOut={handleSignOut}
+      />
     );
   }
 

@@ -204,3 +204,23 @@ export interface Circular {
   authorName: string;
   authorRole: string;
 }
+
+export interface StudentRequest {
+  id: string; // doc id from emailKey
+  uid: string;
+  email: string;
+  name: string;
+  registerNo: string;
+  deptAndSec: string;
+  age: number;
+  bloodGroup: string;
+  address: string;
+  block: BlockName;
+  room: string;
+  phone: string;
+  parentName: string;
+  parentPhone: string;
+  requestedOn: string; // ISO yyyy-mm-dd
+  status: 'pending' | 'approved' | 'declined';
+}
+

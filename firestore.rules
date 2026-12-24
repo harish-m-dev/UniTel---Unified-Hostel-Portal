@@ -270,6 +270,30 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidStudentRequest(data) {
+      return data.keys().hasAll(['id', 'uid', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'requestedOn', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'uid', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'requestedOn', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.uid) &&
+        isValidString(data.email, 5, 160) &&
+        data.email.matches('^[^@\\s]+@psgitech\\.ac\\.in$') &&
+        isValidString(data.name, 1, 80) &&
+        isValidId(data.registerNo) &&
+        isValidString(data.deptAndSec, 1, 80) &&
+        (data.age is number && data.age >= 10 && data.age <= 99) &&
+        isValidString(data.bloodGroup, 1, 8) &&
+        isValidString(data.address, 1, 300) &&
+        (data.block in ['A1', 'A2', 'A3', 'B1']) &&
+        isValidString(data.room, 1, 20) &&
+        isValidString(data.phone, 0, 24) &&
+        isValidString(data.parentName, 1, 80) &&
+        isValidString(data.parentPhone, 1, 24) &&
+        isIsoDate(data.requestedOn) &&
+        (data.status in ['pending', 'approved', 'declined']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function myEnrolledKey() {
       return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
     }
@@ -419,6 +443,31 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow delete: if isSupervisor() && isValidId(staffKey);
+    }
+
+    // ------------------------------------------------------------------
+    // Student Access Requests (Un-enrolled students self-registering)
+    // ------------------------------------------------------------------
+    match /studentRequests/{requestId} {
+      allow get: if isVerifiedUser() && isValidId(requestId) && (
+        isStaff() || requestId == myEnrolledKey()
+      );
+      allow list: if isStaff();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        requestId == myEnrolledKey() &&
+        incoming().uid == request.auth.uid &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
+        isValidStudentRequest(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() && isValidId(requestId) && (
+        isStaff() || requestId == myEnrolledKey()
+      );
     }
 
     // ------------------------------------------------------------------

@@ -215,12 +215,39 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "actorUid", "actorName", "actorEmail", "actorRole", "category", "action", "summary", "date", "timestampLabel", "createdAt"]
+    },
+    "StudentRequest": {
+      "title": "Student Access Request",
+      "description": "Student self-access request with bio details submitted when not yet enrolled.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "registerNo": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "deptAndSec": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "number" },
+        "bloodGroup": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "block": { "type": "string", "enum": ["A1", "A2", "A3", "B1"] },
+        "room": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "parentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "parentPhone": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "requestedOn": { "type": "string", "minLength": 8, "maxLength": 16 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "email", "name", "registerNo", "deptAndSec", "age", "bloodGroup", "address", "block", "room", "phone", "parentName", "parentPhone", "requestedOn", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Authenticated user accounts and RBAC roles." },
     "/enrolledStudents/{studentKey}": { "schema": { "$ref": "#/entities/EnrolledStudent" }, "description": "Student roster managed by Resident Tutors." },
     "/staffInvites/{staffKey}": { "schema": { "$ref": "#/entities/StaffInvite" }, "description": "Pre-authorized Resident Tutor and Hostel Supervisor accounts." },
+    "/studentRequests/{requestId}": { "schema": { "$ref": "#/entities/StudentRequest" }, "description": "Pending student self-access requests awaiting staff or management acceptance." },
     "/leaves/{leaveId}": { "schema": { "$ref": "#/entities/LeaveRequest" }, "description": "Student leave requests." },
     "/repairs/{repairId}": { "schema": { "$ref": "#/entities/RepairIssue" }, "description": "Hostel repair issues and OTP resolution." },
     "/messTokens/{tokenId}": { "schema": { "$ref": "#/entities/MessToken" }, "description": "Daily student mess tokens." },

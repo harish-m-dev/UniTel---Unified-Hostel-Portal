@@ -35,6 +35,7 @@ import type {
   RepairStatus,
   Role,
   StaffInvite,
+  StudentRequest,
   Technician,
   UserProfile,
 } from '../types/unitel';
@@ -227,6 +228,12 @@ export interface UniTelDbResult {
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
   deleteCircular: (circularId: string) => Promise<void>;
+  studentRequests: StudentRequest[];
+  pendingStudentRequest: StudentRequest | null;
+  submitStudentAccessRequest: (draft: EnrolledStudentDraft) => Promise<StudentRequest>;
+  cancelStudentAccessRequest: () => Promise<void>;
+  approveStudentRequest: (requestId: string) => Promise<void>;
+  declineStudentRequest: (requestId: string) => Promise<void>;
   clearDatabase: () => Promise<number>;
 }
 
@@ -253,6 +260,8 @@ export function useUniTelFirestore(
   const [messTokens, setMessTokens] = useState<MessToken[]>([]);
   const [weeklyMenu, setWeeklyMenu] = useState<DayMessMenu[]>([]);
   const [circulars, setCirculars] = useState<Circular[]>([]);
+  const [studentRequests, setStudentRequests] = useState<StudentRequest[]>([]);
+  const [pendingStudentRequest, setPendingStudentRequest] = useState<StudentRequest | null>(null);
 
   const isAdmin = isAdminEmail(email);
   const effectiveProfile =
@@ -375,6 +384,26 @@ export function useUniTelFirestore(
     return unsub;
   }, [uid, email, profileLoaded, profile?.role, isAdmin, enrollmentAttempt]);
 
+  useEffect(() => {
+    if (!uid || !email || !enrollmentMissing || isAdmin) {
+      setPendingStudentRequest(null);
+      return;
+    }
+    const reqKey = emailToDocId(email);
+    const unsub = onSnapshot(
+      doc(db, `studentRequests/${reqKey}`),
+      (snap) => {
+        if (snap.exists()) {
+          setPendingStudentRequest(snap.data() as StudentRequest);
+        } else {
+          setPendingStudentRequest(null);
+        }
+      },
+      (err) => console.error('Could not load student access request:', err),
+    );
+    return unsub;
+  }, [uid, email, enrollmentMissing, isAdmin]);
+
   // 1b. Admin account maintenance: ensure 26z163@psgitech.ac.in is never listed as a student
   // and auto-upgrade any legacy student/supervisor/tutor role doc to 'management'.
   useEffect(() => {
@@ -462,6 +491,7 @@ export function useUniTelFirestore(
     }
 
     let cancelled = false;
+    let unsubEnrolled: (() => void) | null = null;
     setEnrollmentChecked(false);
     setEnrollmentMissing(false);
 
@@ -516,60 +546,65 @@ export function useUniTelFirestore(
           return;
         }
 
-        // 2) Otherwise check Resident Tutor's enrolledStudents roster
-        const snap = await getDoc(doc(db, enrolledPath));
-        if (cancelled) return;
-        if (!snap.exists()) {
-          setEnrollmentMissing(true);
-          setEnrollmentChecked(true);
-          return;
-        }
-        const enrolled = snap.data() as EnrolledStudent;
-        const cleanReg =
-          sanitizeId(enrolled.registerNo, 32) || uid.slice(0, 10).toUpperCase();
-        const created: UserProfile = {
-          uid,
-          email: normalizedEmail,
-          collegeId: cleanReg,
-          registerNo: cleanReg,
-          name: sanitize(enrolled.name, 80),
-          role: 'student',
-          block: enrolled.block,
-          floor: Math.min(
-            10,
-            Math.max(
-              0,
-              Number.parseInt(enrolled.room, 10) >= 100
-                ? Math.floor(Number.parseInt(enrolled.room, 10) / 100)
-                : 0,
+        // 2) Otherwise check Resident Tutor's enrolledStudents roster live
+        unsubEnrolled = onSnapshot(doc(db, enrolledPath), async (snap) => {
+          if (cancelled) return;
+          if (!snap.exists()) {
+            setEnrollmentMissing(true);
+            setEnrollmentChecked(true);
+            return;
+          }
+          const enrolled = snap.data() as EnrolledStudent;
+          const cleanReg =
+            sanitizeId(enrolled.registerNo, 32) || uid.slice(0, 10).toUpperCase();
+          const created: UserProfile = {
+            uid,
+            email: normalizedEmail,
+            collegeId: cleanReg,
+            registerNo: cleanReg,
+            name: sanitize(enrolled.name, 80),
+            role: 'student',
+            block: enrolled.block,
+            floor: Math.min(
+              10,
+              Math.max(
+                0,
+                Number.parseInt(enrolled.room, 10) >= 100
+                  ? Math.floor(Number.parseInt(enrolled.room, 10) / 100)
+                  : 0,
+              ),
             ),
-          ),
-          room: sanitize(enrolled.room, 20),
-          department: sanitize(enrolled.deptAndSec, 80),
-          deptAndSec: sanitize(enrolled.deptAndSec, 80),
-          age: Math.min(99, Math.max(10, Number(enrolled.age) || 18)),
-          bloodGroup: sanitize(enrolled.bloodGroup, 8),
-          address: sanitize(enrolled.address, 300),
-          year: 0,
-          phone: sanitize(enrolled.phone, 24),
-          parentName: sanitize(enrolled.parentName, 80),
-          parentPhone: sanitize(enrolled.parentPhone, 24),
-          messAutoPauseEnabled: true,
-        };
-        await setDoc(
-          doc(db, `users/${uid}`),
-          stripUndefined({
-            ...created,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          }),
-        );
-        if (!cancelled) {
-          setProfile(created);
-          setStudentEnrollmentVerified(true);
-          setEnrollmentMissing(false);
-          setEnrollmentChecked(true);
-        }
+            room: sanitize(enrolled.room, 20),
+            department: sanitize(enrolled.deptAndSec, 80),
+            deptAndSec: sanitize(enrolled.deptAndSec, 80),
+            age: Math.min(99, Math.max(10, Number(enrolled.age) || 18)),
+            bloodGroup: sanitize(enrolled.bloodGroup, 8),
+            address: sanitize(enrolled.address, 300),
+            year: 0,
+            phone: sanitize(enrolled.phone, 24),
+            parentName: sanitize(enrolled.parentName, 80),
+            parentPhone: sanitize(enrolled.parentPhone, 24),
+            messAutoPauseEnabled: true,
+          };
+          try {
+            await setDoc(
+              doc(db, `users/${uid}`),
+              stripUndefined({
+                ...created,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              }),
+            );
+            if (!cancelled) {
+              setProfile(created);
+              setStudentEnrollmentVerified(true);
+              setEnrollmentMissing(false);
+              setEnrollmentChecked(true);
+            }
+          } catch (err) {
+            console.error('Could not auto-create user profile from enrolled roster:', err);
+          }
+        });
       } catch (err) {
         console.error('Could not verify account enrollment:', err);
         if (!cancelled) {
@@ -581,6 +616,7 @@ export function useUniTelFirestore(
 
     return () => {
       cancelled = true;
+      if (unsubEnrolled) unsubEnrolled();
     };
   }, [uid, email, profileLoaded, profile, isAdmin, enrollmentAttempt]);
 
@@ -754,6 +790,22 @@ export function useUniTelFirestore(
         );
       } else {
         setStaffInvites([]);
+      }
+      if (isStaffUser) {
+        cleanups.push(
+          onSnapshot(
+            query(collection(db, 'studentRequests'), limit(200)),
+            (snap) => {
+              const list = snap.docs
+                .map((d) => d.data() as StudentRequest)
+                .sort((a, b) => b.requestedOn.localeCompare(a.requestedOn) || a.name.localeCompare(b.name));
+              setStudentRequests(list);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, 'studentRequests'),
+          ),
+        );
+      } else {
+        setStudentRequests([]);
       }
       if (isManagementUser) {
         cleanups.push(
@@ -1268,6 +1320,140 @@ export function useUniTelFirestore(
       }
     },
     [uid, effectiveProfile, recordAuditLog],
+  );
+
+  const submitStudentAccessRequest = useCallback(
+    async (draft: {
+      email: string;
+      name: string;
+      registerNo: string;
+      deptAndSec: string;
+      age: number;
+      bloodGroup: string;
+      address: string;
+      block: BlockName;
+      room: string;
+      phone: string;
+      parentName: string;
+      parentPhone: string;
+    }): Promise<StudentRequest> => {
+      if (!uid || !email) throw new Error('Not signed in.');
+      const normalizedEmail = email.trim().toLowerCase();
+      if (isAdminEmail(normalizedEmail)) {
+        throw new Error('Management account cannot request student access.');
+      }
+      const id = emailToDocId(normalizedEmail);
+      const cleanReg = sanitizeId(draft.registerNo, 32);
+      if (!cleanReg) {
+        throw new Error('Register number must contain letters or numbers.');
+      }
+      const requestPayload: StudentRequest = {
+        id,
+        uid,
+        email: normalizedEmail,
+        name: sanitize(draft.name, 80),
+        registerNo: cleanReg,
+        deptAndSec: sanitize(draft.deptAndSec, 80),
+        age: Math.min(99, Math.max(10, Number(draft.age) || 18)),
+        bloodGroup: sanitize(draft.bloodGroup, 8),
+        address: sanitize(draft.address, 300),
+        block: draft.block,
+        room: sanitize(draft.room, 20),
+        phone: sanitize(draft.phone, 24),
+        parentName: sanitize(draft.parentName, 80),
+        parentPhone: sanitize(draft.parentPhone, 24),
+        requestedOn: isoFromToday(0),
+        status: 'pending',
+      };
+      const path = `studentRequests/${id}`;
+      try {
+        await setDoc(doc(db, path), {
+          ...requestPayload,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        setPendingStudentRequest(requestPayload);
+        return requestPayload;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+    },
+    [uid, email],
+  );
+
+  const cancelStudentAccessRequest = useCallback(async () => {
+    if (!uid || !email) return;
+    const id = emailToDocId(email);
+    const path = `studentRequests/${id}`;
+    try {
+      await deleteDoc(doc(db, path));
+      setPendingStudentRequest(null);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }, [uid, email]);
+
+  const approveStudentRequest = useCallback(
+    async (requestId: string) => {
+      if (!uid || !effectiveProfile) throw new Error('Not signed in.');
+      const req = studentRequests.find((r) => r.id === requestId);
+      if (!req) throw new Error('Student request not found.');
+
+      const batch = writeBatch(db);
+      const enrolledData: EnrolledStudent = {
+        id: req.id,
+        email: req.email,
+        name: req.name,
+        registerNo: req.registerNo,
+        deptAndSec: req.deptAndSec,
+        age: req.age,
+        bloodGroup: req.bloodGroup,
+        address: req.address,
+        block: req.block,
+        room: req.room,
+        phone: req.phone,
+        parentName: req.parentName,
+        parentPhone: req.parentPhone,
+        enrolledByUid: uid,
+        enrolledByName: effectiveProfile.name,
+        enrolledOn: isoFromToday(0),
+      };
+      batch.set(doc(db, `enrolledStudents/${req.id}`), {
+        ...enrolledData,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.delete(doc(db, `studentRequests/${req.id}`));
+
+      await batch.commit();
+      void recordAuditLog({
+        category: 'directory',
+        action: 'Accepted student access request',
+        summary: `Accepted and enrolled student ${req.name} (${req.registerNo}) in ${req.block}-${req.room}.`,
+        targetLabel: req.email,
+      });
+    },
+    [uid, effectiveProfile, studentRequests, recordAuditLog],
+  );
+
+  const declineStudentRequest = useCallback(
+    async (requestId: string) => {
+      const req = studentRequests.find((r) => r.id === requestId);
+      if (!req) return;
+      const path = `studentRequests/${requestId}`;
+      try {
+        await deleteDoc(doc(db, path));
+        void recordAuditLog({
+          category: 'directory',
+          action: 'Declined student access request',
+          summary: `Declined student access request for ${req.name} (${req.email}).`,
+          targetLabel: req.email,
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, path);
+      }
+    },
+    [studentRequests, recordAuditLog],
   );
 
   const updateEnrolledStudent = useCallback(
@@ -2098,6 +2284,7 @@ export function useUniTelFirestore(
     const collectionsToClear = [
       'enrolledStudents',
       'staffInvites',
+      'studentRequests',
       'leaves',
       'repairs',
       'messTokens',
@@ -2183,6 +2370,8 @@ export function useUniTelFirestore(
     messTokens,
     weeklyMenu,
     circulars,
+    studentRequests,
+    pendingStudentRequest,
     createProfile,
     updateMyProfile,
     updateUserRecord,
@@ -2211,6 +2400,10 @@ export function useUniTelFirestore(
     deleteRepairIssue,
     addCircular,
     deleteCircular,
+    submitStudentAccessRequest,
+    cancelStudentAccessRequest,
+    approveStudentRequest,
+    declineStudentRequest,
     clearDatabase,
   };
 }

@@ -43,6 +43,7 @@ import {
   type RepairStatus,
   type Role,
   type StaffInvite,
+  type StudentRequest,
   type Technician,
   type UserProfile,
 } from '../../types/unitel';
@@ -104,6 +105,9 @@ interface ManagementViewProps {
     payload: Omit<Circular, 'id' | 'date' | 'authorUid' | 'authorName' | 'authorRole'>,
   ) => Promise<Circular>;
   onDeleteCircular: (circularId: string) => Promise<void>;
+  studentRequests: StudentRequest[];
+  onApproveStudentRequest: (requestId: string) => Promise<void>;
+  onDeclineStudentRequest: (requestId: string) => Promise<void>;
   onSwitchPortal?: (role: Role) => void;
   onOpenProfile: () => void;
   onSignOut: () => void;
@@ -208,6 +212,9 @@ export function ManagementView({
   onUpdateDayMenu,
   onAddCircular,
   onDeleteCircular,
+  studentRequests,
+  onApproveStudentRequest,
+  onDeclineStudentRequest,
   onSwitchPortal,
   onOpenProfile,
   onSignOut,
@@ -1606,7 +1613,73 @@ export function ManagementView({
               </div>
 
               {peopleFilter === 'students' && (
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div className="space-y-6">
+                  {studentRequests.length > 0 && (
+                    <div className="rounded-[16px] border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/25 p-5">
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <h3 className="text-[15px] font-bold text-[#0F172A] dark:text-slate-100 flex items-center gap-2">
+                          <span>Pending Student Access Requests</span>
+                          <span className="rounded-full bg-amber-200 dark:bg-amber-900 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                            {studentRequests.length}
+                          </span>
+                        </h3>
+                      </div>
+                      <div className="space-y-3">
+                        {studentRequests.map((req) => (
+                          <div key={req.id} className="rounded-xl border border-amber-200/80 dark:border-amber-900/40 bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-[14px] text-[#0F172A] dark:text-slate-100">
+                                  {req.name} ({req.registerNo})
+                                </p>
+                                <span className="rounded-md bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 text-[11.5px] font-semibold text-[#3730A3] dark:text-indigo-300">
+                                  Block {req.block}-{req.room}
+                                </span>
+                              </div>
+                              <p className="text-[12.5px] text-slate-600 dark:text-slate-300">
+                                {req.deptAndSec} · Age {req.age} · Blood: <span className="font-semibold text-[#BE123C]">{req.bloodGroup}</span> · Phone: {req.phone}
+                              </p>
+                              <p className="text-[12px] text-slate-500 dark:text-slate-400">
+                                Parent: {req.parentName} ({req.parentPhone}) · Requested on {req.requestedOn}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await onApproveStudentRequest(req.id);
+                                    onToast(`Accepted and enrolled ${req.name}.`);
+                                  } catch {
+                                    onToast('Could not accept student request.', 'error');
+                                  }
+                                }}
+                                className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+                              >
+                                Accept &amp; Enroll
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await onDeclineStudentRequest(req.id);
+                                    onToast(`Declined request for ${req.name}.`);
+                                  } catch {
+                                    onToast('Could not decline request.', 'error');
+                                  }
+                                }}
+                                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
+                              >
+                                Decline
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
                     <div>
                       <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
@@ -1857,6 +1930,7 @@ export function ManagementView({
                     </table>
                   </div>
                 </section>
+                </div>
               )}
 
               {peopleFilter === 'staff' && (

@@ -920,5 +920,8 @@ export function useDemoStore(role: Role) {
     },
     addCircular,
     deleteCircular,
+    studentRequests: [],
+    approveStudentRequest: async () => {},
+    declineStudentRequest: async () => {},
   };
 }
