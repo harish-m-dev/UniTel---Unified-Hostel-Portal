@@ -108,7 +108,7 @@ export function EnrollStudentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 dark:bg-black/70 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="enroll-student-title"
@@ -117,14 +117,14 @@ export function EnrollStudentModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="my-auto w-full max-w-[560px] space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl"
+        className="my-auto w-full max-w-[560px] space-y-3.5 rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div>
-            <h3 id="enroll-student-title" className="text-[18px] font-bold text-[#0F172A]">
+            <h3 id="enroll-student-title" className="text-[18px] font-bold text-[#0F172A] dark:text-slate-100">
               Add student to roster
             </h3>
-            <p className="mt-0.5 text-[12px] text-slate-500">
+            <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
               Only enrolled {ALLOWED_EMAIL_DOMAIN} students can sign in to the Student portal.
             </p>
           </div>
@@ -132,7 +132,7 @@ export function EnrollStudentModal({
             type="button"
             onClick={onClose}
             aria-label="Close add student dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -140,7 +140,7 @@ export function EnrollStudentModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
               Student email ({ALLOWED_EMAIL_DOMAIN})
             </span>
             <input
@@ -150,11 +150,11 @@ export function EnrollStudentModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={`26z101${ALLOWED_EMAIL_DOMAIN}`}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Full name</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Full name</span>
             <input
               type="text"
               required
@@ -162,14 +162,14 @@ export function EnrollStudentModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Student full name"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Register No.</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Register No.</span>
             <input
               type="text"
               required
@@ -177,11 +177,11 @@ export function EnrollStudentModal({
               value={registerNo}
               onChange={(e) => setRegisterNo(e.target.value)}
               placeholder="e.g., 715524104042"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 uppercase outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Dept &amp; Sec</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Dept &amp; Sec</span>
             <input
               type="text"
               required
@@ -189,14 +189,14 @@ export function EnrollStudentModal({
               value={deptAndSec}
               onChange={(e) => setDeptAndSec(e.target.value)}
               placeholder="e.g., CSE - A"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Age</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Age</span>
             <input
               type="number"
               required
@@ -204,15 +204,15 @@ export function EnrollStudentModal({
               max={99}
               value={age}
               onChange={(e) => setAge(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Blood group</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Blood group</span>
             <select
               value={bloodGroup}
               onChange={(e) => setBloodGroup(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             >
               {BLOOD_GROUP_OPTIONS.map((bg) => (
                 <option key={bg} value={bg}>
@@ -222,11 +222,11 @@ export function EnrollStudentModal({
             </select>
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Block No.</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Block No.</span>
             <select
               value={block}
               onChange={(e) => setBlock(e.target.value as BlockName)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             >
               {BLOCK_OPTIONS.map((b) => (
                 <option key={b} value={b}>
@@ -236,7 +236,7 @@ export function EnrollStudentModal({
             </select>
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Room No.</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Room No.</span>
             <input
               type="text"
               required
@@ -244,14 +244,14 @@ export function EnrollStudentModal({
               value={room}
               onChange={(e) => setRoom(e.target.value)}
               placeholder="e.g., 204"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
             />
           </label>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_170px]">
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Home address</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Home address</span>
             <input
               type="text"
               required
@@ -259,25 +259,25 @@ export function EnrollStudentModal({
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Door No., Street, City, PIN"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Student phone</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Student phone</span>
             <input
               type="tel"
               maxLength={24}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Optional"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
             />
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-indigo-100 bg-[#EEF2FF]/45 p-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-indigo-100 dark:border-indigo-500/30 bg-[#EEF2FF]/45 dark:bg-indigo-950/35 p-3 sm:grid-cols-2">
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
               Parent / guardian name
             </span>
             <input
@@ -287,11 +287,11 @@ export function EnrollStudentModal({
               value={parentName}
               onChange={(e) => setParentName(e.target.value)}
               placeholder="e.g., Mr. Kumar"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
               Parent SMS / WhatsApp No.
             </span>
             <input
@@ -301,13 +301,13 @@ export function EnrollStudentModal({
               value={parentPhone}
               onChange={(e) => setParentPhone(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
             />
           </label>
         </div>
 
         {error && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-[#BE123C]">
+          <p className="rounded-xl bg-rose-50 dark:bg-rose-950/50 dark:border dark:border-rose-900/60 px-3 py-2 text-[12px] font-medium text-[#BE123C] dark:text-rose-300">
             {error}
           </p>
         )}
@@ -316,14 +316,14 @@ export function EnrollStudentModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-[13px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+            className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 disabled:opacity-60 cursor-pointer"
           >
             {saving ? 'Enrolling...' : 'Enroll student'}
           </button>

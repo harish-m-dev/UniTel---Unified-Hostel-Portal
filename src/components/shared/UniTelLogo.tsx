@@ -22,7 +22,7 @@ export function UniTelLogo({ size = 'md', showText = true }: UniTelLogoProps) {
   return (
     <div className="inline-flex items-center gap-2.5 select-none shrink-0">
       <span
-        className={`${boxClass} bg-[#3730A3] inline-flex items-center justify-center shrink-0 shadow-xs`}
+        className={`${boxClass} bg-[#3730A3] dark:bg-indigo-600 dark:ring-1 dark:ring-indigo-400/30 inline-flex items-center justify-center shrink-0 shadow-xs`}
         aria-hidden="true"
       >
         <svg
@@ -48,7 +48,7 @@ export function UniTelLogo({ size = 'md', showText = true }: UniTelLogoProps) {
       </span>
       {showText && (
         <span
-          className={`${textClass} font-bold tracking-[-0.02em] text-[#0F172A] leading-none whitespace-nowrap`}
+          className={`${textClass} font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 leading-none whitespace-nowrap`}
         >
           UniTel
         </span>

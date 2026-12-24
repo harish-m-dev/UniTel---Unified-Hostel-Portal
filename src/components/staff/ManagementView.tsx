@@ -158,13 +158,13 @@ function roleDisplay(role: Role): string {
 function roleTextTone(role: Role): string {
   switch (role) {
     case 'management':
-      return 'text-[#3730A3]';
+      return 'text-[#3730A3] dark:text-indigo-300';
     case 'supervisor':
-      return 'text-[#0F766E]';
+      return 'text-[#0F766E] dark:text-teal-300';
     case 'tutor':
-      return 'text-[#B45309]';
+      return 'text-[#B45309] dark:text-amber-300';
     default:
-      return 'text-slate-600';
+      return 'text-slate-600 dark:text-slate-400';
   }
 }
 
@@ -824,9 +824,9 @@ export function ManagementView({
     Boolean(repairSearch.trim());
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] dark:bg-[#090D16] lg:flex-row">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 backdrop-blur lg:hidden">
         <UniTelLogo size="sm" showText />
         <div className="flex items-center gap-1.5">
           {onSwitchPortal && (
@@ -834,7 +834,7 @@ export function ManagementView({
               aria-label="Switch portal view"
               value="management"
               onChange={(e) => onSwitchPortal(e.target.value as Role)}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11.5px] font-semibold text-[#3730A3] outline-none"
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2 py-1 text-[11.5px] font-semibold text-[#3730A3] dark:text-indigo-300 outline-none"
             >
               <option value="management">Management</option>
               <option value="supervisor">Supervisor</option>
@@ -846,14 +846,14 @@ export function ManagementView({
             type="button"
             onClick={onOpenProfile}
             aria-label="Edit profile"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             <UserCircle className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -862,13 +862,13 @@ export function ManagementView({
       </header>
 
       {/* Sidebar */}
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[64px] items-center border-b border-slate-100 px-5 lg:flex">
+      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="hidden h-[64px] items-center border-b border-slate-100 dark:border-slate-800 px-5 lg:flex">
           <UniTelLogo size="md" showText />
         </div>
 
         <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold text-slate-400 lg:block">
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500 lg:block">
             Console
           </p>
           <nav
@@ -893,8 +893,8 @@ export function ManagementView({
                   onClick={() => setSection(item.id)}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                      ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 font-semibold text-[#3730A3] dark:text-indigo-300'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-[#0F172A] dark:hover:text-slate-100'
                   }`}
                 >
                   <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
@@ -905,8 +905,8 @@ export function ManagementView({
           </nav>
 
           {onSwitchPortal && (
-            <div className="mt-6 hidden border-t border-slate-100 pt-4 lg:block">
-              <p className="mb-2 px-2.5 text-[11px] font-semibold text-slate-400">
+            <div className="mt-6 hidden border-t border-slate-100 dark:border-slate-800 pt-4 lg:block">
+              <p className="mb-2 px-2.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                 Portal views
               </p>
               <div className="grid grid-cols-1 gap-0.5">
@@ -921,10 +921,10 @@ export function ManagementView({
                     key={p.id}
                     type="button"
                     onClick={() => onSwitchPortal(p.id)}
-                    className="group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+                    className="group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-[#0F172A] dark:hover:text-slate-100 cursor-pointer"
                   >
                     <span>{p.label}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500 opacity-0 transition-opacity group-hover:opacity-100" />
                   </button>
                 ))}
               </div>
@@ -932,25 +932,25 @@ export function ManagementView({
           )}
         </div>
 
-        <div className="hidden border-t border-slate-100 p-4 lg:block">
+        <div className="hidden border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
           <button
             type="button"
             onClick={onOpenProfile}
-            className="-m-2 w-full rounded-xl p-2 text-left transition-colors hover:bg-slate-50 cursor-pointer"
+            className="-m-2 w-full rounded-xl p-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
           >
             <div className="flex items-center gap-1.5">
-              <Shield className="h-3.5 w-3.5 shrink-0 text-[#3730A3]" />
-              <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[#3730A3] dark:text-indigo-400" />
+              <p className="truncate text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
                 {profile.name}
               </p>
             </div>
-            <p className="mt-0.5 text-[11.5px] text-slate-500">Management Admin</p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-400">{profile.email}</p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">Management Admin</p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-slate-500">{profile.email}</p>
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-slate-100 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -961,13 +961,13 @@ export function ManagementView({
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar Contract: Breadcrumb trail left, 2 primary actions right */}
-        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+        <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 sm:px-7">
           <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-bold tracking-[-0.02em] text-[#0F172A] sm:text-[21px]">
-              <span className="font-medium text-slate-400">Management / </span>
+            <h1 className="truncate text-[19px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 sm:text-[21px]">
+              <span className="font-medium text-slate-400 dark:text-slate-500">Management / </span>
               {activeSectionMeta.breadcrumb}
             </h1>
-            <p className="mt-0.5 truncate text-[12px] text-slate-500">
+            <p className="mt-0.5 truncate text-[12px] text-slate-500 dark:text-slate-400">
               {activeSectionMeta.subtitle}
             </p>
           </div>
@@ -975,7 +975,7 @@ export function ManagementView({
             <button
               type="button"
               onClick={() => setEnrollOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Add student</span>
@@ -983,7 +983,7 @@ export function ManagementView({
             <button
               type="button"
               onClick={() => setCircularModalOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
               <span>Post circular</span>
@@ -1002,15 +1002,15 @@ export function ManagementView({
                     setSection('people');
                     setPeopleFilter('students');
                   }}
-                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                  className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-left transition-colors hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer"
                 >
-                  <p className="text-[12px] font-medium text-slate-500">
+                  <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
                     Enrolled students
                   </p>
-                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 tabular-nums">
                     {cleanEnrolledStudents.length}
                   </p>
-                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                  <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400 tabular-nums">
                     {activeStudentsCount} signed in ·{' '}
                     {cleanEnrolledStudents.length > 0
                       ? Math.round(
@@ -1027,15 +1027,15 @@ export function ManagementView({
                     setSection('people');
                     setPeopleFilter('staff');
                   }}
-                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                  className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-left transition-colors hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer"
                 >
-                  <p className="text-[12px] font-medium text-slate-500">
+                  <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
                     Tutors &amp; Supervisors
                   </p>
-                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 tabular-nums">
                     {staffAccounts.length}
                   </p>
-                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                  <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400 tabular-nums">
                     {staffInvites.length} authorized · {technicians.length} technicians
                   </p>
                 </button>
@@ -1046,15 +1046,15 @@ export function ManagementView({
                     setSection('operations');
                     setOpsTab('leaves');
                   }}
-                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                  className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-left transition-colors hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer"
                 >
-                  <p className="text-[12px] font-medium text-slate-500">
+                  <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
                     Away on leave today
                   </p>
-                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 tabular-nums">
                     {awayTodayLeaves.length}
                   </p>
-                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                  <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400 tabular-nums">
                     {pendingLeaveCount} awaiting review
                   </p>
                 </button>
@@ -1065,28 +1065,28 @@ export function ManagementView({
                     setSection('operations');
                     setOpsTab('repairs');
                   }}
-                  className="rounded-[16px] border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 cursor-pointer"
+                  className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-left transition-colors hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer"
                 >
-                  <p className="text-[12px] font-medium text-slate-500">Open repairs</p>
-                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+                  <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">Open repairs</p>
+                  <p className="mt-1.5 text-[24px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 tabular-nums">
                     {openRepairs.length}
                   </p>
-                  <p className="mt-1 text-[11.5px] text-slate-500 tabular-nums">
+                  <p className="mt-1 text-[11.5px] text-slate-500 dark:text-slate-400 tabular-nums">
                     {repairResolutionRate}% resolved ({resolvedRepairsCount}/{repairs.length})
                   </p>
                 </button>
               </div>
 
               {/* Quick Actions & CSV Report Exports */}
-              <section className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-slate-200/90 bg-white px-5 py-4">
+              <section className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-[12px] font-semibold text-slate-500">
+                  <span className="mr-1 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                     Quick actions:
                   </span>
                   <button
                     type="button"
                     onClick={() => setEnrollOpen(true)}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-[#EEF2FF]/65 px-3 py-1.5 text-[12px] font-semibold text-[#3730A3] hover:bg-[#EEF2FF] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 dark:border-indigo-500/35 bg-[#EEF2FF]/65 dark:bg-indigo-500/15 px-3 py-1.5 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-[#EEF2FF] dark:hover:bg-indigo-500/25 cursor-pointer"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     <span>Enroll student</span>
@@ -1097,7 +1097,7 @@ export function ManagementView({
                       setSection('people');
                       setPeopleFilter('staff');
                     }}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Users className="h-3.5 w-3.5" />
                     <span>Add Tutor / Supervisor</span>
@@ -1105,13 +1105,13 @@ export function ManagementView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-[12px] font-semibold text-slate-500">
+                  <span className="mr-1 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                     Export CSV:
                   </span>
                   <button
                     type="button"
                     onClick={exportStudentsCsv}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Students</span>
@@ -1119,7 +1119,7 @@ export function ManagementView({
                   <button
                     type="button"
                     onClick={exportLeavesCsv}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Leaves</span>
@@ -1127,7 +1127,7 @@ export function ManagementView({
                   <button
                     type="button"
                     onClick={exportRepairsCsv}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Repairs</span>
@@ -1135,7 +1135,7 @@ export function ManagementView({
                   <button
                     type="button"
                     onClick={exportAuditLogsCsv}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Activity</span>
@@ -1145,16 +1145,16 @@ export function ManagementView({
 
               {/* 2-Column Block Occupancy + Pipeline Reports */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
-                <section className="flex flex-col rounded-[16px] border border-slate-200/90 bg-white p-5">
+                <section className="flex flex-col rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-[16px] font-bold text-[#0F172A]">
+                    <h2 className="text-[16px] font-bold text-[#0F172A] dark:text-slate-100">
                       Block occupancy &amp; maintenance load
                     </h2>
-                    <span className="text-[12px] font-medium text-slate-400 tabular-nums">
+                    <span className="text-[12px] font-medium text-slate-400 dark:text-slate-500 tabular-nums">
                       4 blocks
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Enrolled hostelers, active signed-in accounts, and open tickets per block.
                   </p>
                   <div className="mt-5 flex-1 space-y-4">
@@ -1163,30 +1163,30 @@ export function ManagementView({
                       return (
                         <div key={b.block} className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2 text-[13px]">
-                            <span className="font-semibold text-[#0F172A]">
+                            <span className="font-semibold text-[#0F172A] dark:text-slate-100">
                               Block {b.block}
                             </span>
-                            <div className="flex items-center gap-2 text-[12px] text-slate-600 tabular-nums">
+                            <div className="flex items-center gap-2 text-[12px] text-slate-600 dark:text-slate-300 tabular-nums">
                               <span>
                                 {b.enrolled} enrolled · {b.signedIn} active
                               </span>
-                              <span aria-hidden="true" className="text-slate-300">
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                                 /
                               </span>
                               <span
                                 className={
                                   b.openTickets > 0
-                                    ? 'font-semibold text-[#D97706]'
-                                    : 'text-slate-400'
+                                    ? 'font-semibold text-[#D97706] dark:text-amber-400'
+                                    : 'text-slate-400 dark:text-slate-500'
                                 }
                               >
                                 {b.openTickets} open
                               </span>
                             </div>
                           </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                             <div
-                              className="h-full rounded-full bg-[#3730A3] transition-all"
+                              className="h-full rounded-full bg-[#3730A3] dark:bg-indigo-500 transition-all"
                               style={{
                                 width: `${b.enrolled > 0 ? Math.max(8, widthPct) : 0}%`,
                               }}
@@ -1198,30 +1198,30 @@ export function ManagementView({
                   </div>
                 </section>
 
-                <section className="flex flex-col rounded-[16px] border border-slate-200/90 bg-white p-5">
-                  <h2 className="text-[16px] font-bold text-[#0F172A]">
+                <section className="flex flex-col rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <h2 className="text-[16px] font-bold text-[#0F172A] dark:text-slate-100">
                     Leave pipeline &amp; repair breakdown
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Current distribution across leave approval stages and repair categories.
                   </p>
                   <div className="mt-4 grid flex-1 grid-cols-1 gap-6 sm:grid-cols-2">
                     <div>
-                      <p className="mb-2 text-[12px] font-semibold text-slate-500">
+                      <p className="mb-2 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         Leave stages
                       </p>
-                      <dl className="divide-y divide-slate-100 text-[13px]">
+                      <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                         {leavePipelineStats.map((row) => (
                           <div key={row.stage} className="py-2">
                             <div className="flex items-center justify-between">
-                              <dt className="text-slate-600">{row.stage}</dt>
-                              <dd className="font-semibold text-[#0F172A] tabular-nums">
+                              <dt className="text-slate-600 dark:text-slate-300">{row.stage}</dt>
+                              <dd className="font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                                 {row.count}
                               </dd>
                             </div>
-                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                               <div
-                                className="h-full rounded-full bg-[#3730A3]/75"
+                                className="h-full rounded-full bg-[#3730A3]/75 dark:bg-indigo-400/80"
                                 style={{
                                   width: `${row.count > 0 ? Math.max(6, Math.round((row.count / maxLeaveStageCount) * 100)) : 0}%`,
                                 }}
@@ -1232,21 +1232,21 @@ export function ManagementView({
                       </dl>
                     </div>
                     <div>
-                      <p className="mb-2 text-[12px] font-semibold text-slate-500">
+                      <p className="mb-2 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         Repairs by category
                       </p>
-                      <dl className="divide-y divide-slate-100 text-[13px]">
+                      <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
                         {repairCategoryStats.map((row) => (
                           <div key={row.category} className="py-2">
                             <div className="flex items-center justify-between">
-                              <dt className="text-slate-600">{row.category}</dt>
-                              <dd className="font-semibold text-[#0F172A] tabular-nums">
+                              <dt className="text-slate-600 dark:text-slate-300">{row.category}</dt>
+                              <dd className="font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                                 {row.open} open / {row.total}
                               </dd>
                             </div>
-                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                               <div
-                                className="h-full rounded-full bg-slate-700"
+                                className="h-full rounded-full bg-slate-700 dark:bg-slate-400"
                                 style={{
                                   width: `${row.total > 0 ? Math.max(6, Math.round((row.total / maxRepairCategoryCount) * 100)) : 0}%`,
                                 }}
@@ -1262,13 +1262,13 @@ export function ManagementView({
 
               {/* Away Today + Recent Actions */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex items-center justify-between px-5 py-4">
                     <div>
-                      <h2 className="text-[16px] font-bold text-[#0F172A]">
+                      <h2 className="text-[16px] font-bold text-[#0F172A] dark:text-slate-100">
                         Students away on leave today
                       </h2>
-                      <p className="mt-0.5 text-[12px] text-slate-500">
+                      <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
                         Approved outpasses active for {formatShortDate(today)}.
                       </p>
                     </div>
@@ -1278,38 +1278,38 @@ export function ManagementView({
                         setSection('operations');
                         setOpsTab('leaves');
                       }}
-                      className="text-[12.5px] font-semibold text-[#3730A3] hover:underline whitespace-nowrap cursor-pointer"
+                      className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline whitespace-nowrap cursor-pointer"
                     >
                       All leaves
                     </button>
                   </div>
                   {awayTodayLeaves.length === 0 ? (
-                    <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                    <p className="border-t border-slate-100 dark:border-slate-800 px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
                       No students are away on approved leave today.
                     </p>
                   ) : (
-                    <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800">
                       {awayTodayLeaves.map((l) => (
                         <button
                           key={l.id}
                           type="button"
                           onClick={() => setModalTarget({ kind: 'leave', id: l.id })}
-                          className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-[13px] transition-colors hover:bg-slate-50/80 cursor-pointer"
+                          className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-[13px] transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50 cursor-pointer"
                         >
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#0F172A]">
+                            <p className="font-semibold text-[#0F172A] dark:text-slate-100">
                               {l.studentName} ·{' '}
-                              <span className="font-normal text-slate-500">
+                              <span className="font-normal text-slate-500 dark:text-slate-400">
                                 Room {l.studentRoom}
                               </span>
                             </p>
-                            <p className="text-[12px] text-slate-500 tabular-nums">
+                            <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
                               {l.destination} · Returns {formatShortDate(l.returnDate)}{' '}
                               {l.returnTime}
                             </p>
                           </div>
                           {l.parentPhone && (
-                            <span className="shrink-0 text-[12px] font-medium text-slate-500 tabular-nums">
+                            <span className="shrink-0 text-[12px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                               {l.parentPhone}
                             </span>
                           )}
@@ -1319,49 +1319,49 @@ export function ManagementView({
                   )}
                 </section>
 
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex items-center justify-between px-5 py-4">
                     <div>
-                      <h2 className="text-[16px] font-bold text-[#0F172A]">
+                      <h2 className="text-[16px] font-bold text-[#0F172A] dark:text-slate-100">
                         Recent staff &amp; student actions
                       </h2>
-                      <p className="mt-0.5 text-[12px] text-slate-500">
+                      <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
                         Live audit trail across all portals.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setSection('activity')}
-                      className="text-[12.5px] font-semibold text-[#3730A3] hover:underline whitespace-nowrap cursor-pointer"
+                      className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline whitespace-nowrap cursor-pointer"
                     >
                       View full log
                     </button>
                   </div>
                   {auditLogs.length === 0 ? (
-                    <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                    <p className="border-t border-slate-100 dark:border-slate-800 px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
                       Actions performed by tutors, supervisors, and students will appear here.
                     </p>
                   ) : (
-                    <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800">
                       {auditLogs.slice(0, 6).map((log) => (
                         <div key={log.id} className="px-5 py-3 text-[13px]">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="min-w-0 truncate font-semibold text-[#0F172A]">
+                            <p className="min-w-0 truncate font-semibold text-[#0F172A] dark:text-slate-100">
                               {log.actorName}{' '}
                               <span
                                 className={`font-medium ${roleTextTone(log.actorRole)}`}
                               >
                                 · {roleDisplay(log.actorRole)}
                               </span>{' '}
-                              <span className="font-normal text-slate-500">
+                              <span className="font-normal text-slate-500 dark:text-slate-400">
                                 · {log.action}
                               </span>
                             </p>
-                            <span className="shrink-0 text-[11.5px] text-slate-400 tabular-nums">
+                            <span className="shrink-0 text-[11.5px] text-slate-400 dark:text-slate-500 tabular-nums">
                               {log.timestampLabel}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[12px] text-slate-600">
+                          <p className="mt-0.5 truncate text-[12px] text-slate-600 dark:text-slate-300">
                             {log.summary}
                           </p>
                         </div>
@@ -1374,13 +1374,13 @@ export function ManagementView({
           )}
 
           {section === 'activity' && (
-            <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+            <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div>
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Activity &amp; audit trail
                   </h2>
-                  <p className="mt-0.5 text-[12px] text-slate-500 tabular-nums">
+                  <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
                     Showing {filteredLogs.length} of {auditLogs.length} recorded actions
                   </p>
                 </div>
@@ -1392,20 +1392,20 @@ export function ManagementView({
                       onChange={(e) =>
                         setLogDateFilter(e.target.value as 'all' | 'today' | 'week')
                       }
-                      className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                     >
                       <option value="all">Time: All</option>
                       <option value="today">Today</option>
                       <option value="week">Last 7 days</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                   </div>
                   <div className="relative">
                     <select
                       aria-label="Filter logs by role"
                       value={logRoleFilter}
                       onChange={(e) => setLogRoleFilter(e.target.value as 'All' | Role)}
-                      className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                     >
                       <option value="All">Role: All</option>
                       <option value="tutor">Resident Tutor</option>
@@ -1413,7 +1413,7 @@ export function ManagementView({
                       <option value="student">Student</option>
                       <option value="management">Management</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                   </div>
                   <div className="relative">
                     <select
@@ -1422,7 +1422,7 @@ export function ManagementView({
                       onChange={(e) =>
                         setLogCategoryFilter(e.target.value as 'All' | AuditCategory)
                       }
-                      className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                      className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                     >
                       <option value="All">Area: All</option>
                       <option value="directory">Directory</option>
@@ -1431,16 +1431,16 @@ export function ManagementView({
                       <option value="mess">Mess</option>
                       <option value="circulars">Circulars</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                   </div>
                   <label className="relative block w-full sm:w-44">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                     <input
                       type="text"
                       value={logSearch}
                       onChange={(e) => setLogSearch(e.target.value)}
                       placeholder="Filter activity..."
-                      className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   {hasLogFilters && (
@@ -1452,7 +1452,7 @@ export function ManagementView({
                         setLogDateFilter('all');
                         setLogSearch('');
                       }}
-                      className="rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-[#3730A3] hover:bg-[#EEF2FF] cursor-pointer"
+                      className="rounded-xl px-2.5 py-1.5 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-[#EEF2FF] dark:hover:bg-indigo-500/15 cursor-pointer"
                     >
                       Reset
                     </button>
@@ -1460,7 +1460,7 @@ export function ManagementView({
                   <button
                     type="button"
                     onClick={exportAuditLogsCsv}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>CSV</span>
@@ -1471,19 +1471,19 @@ export function ManagementView({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] border-collapse text-left">
                   <thead>
-                    <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                    <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                       <th className="px-5 py-2.5">Timestamp</th>
                       <th className="px-4 py-2.5">Actor</th>
                       <th className="px-4 py-2.5">Action</th>
                       <th className="px-5 py-2.5">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-[13px]">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                     {filteredLogs.length === 0 ? (
                       <tr>
                         <td
                           colSpan={4}
-                          className="px-5 py-10 text-center text-[13px] text-slate-500"
+                          className="px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400"
                         >
                           <p>No matching activity records found.</p>
                           {hasLogFilters && (
@@ -1495,7 +1495,7 @@ export function ManagementView({
                                 setLogDateFilter('all');
                                 setLogSearch('');
                               }}
-                              className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                              className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                             >
                               Clear filters
                             </button>
@@ -1504,29 +1504,29 @@ export function ManagementView({
                       </tr>
                     ) : (
                       filteredLogs.map((log) => (
-                        <tr key={log.id} className="hover:bg-slate-50/70">
-                          <td className="px-5 py-2.5 text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+                        <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                          <td className="px-5 py-2.5 text-[12px] text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                             {log.timestampLabel}
                           </td>
                           <td className="px-4 py-2.5">
-                            <p className="font-semibold text-[#0F172A]">{log.actorName}</p>
-                            <p className="text-[11.5px] text-slate-500">
+                            <p className="font-semibold text-[#0F172A] dark:text-slate-100">{log.actorName}</p>
+                            <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                               <span className={`font-medium ${roleTextTone(log.actorRole)}`}>
                                 {roleDisplay(log.actorRole)}
                               </span>{' '}
                               · {log.actorEmail}
                             </p>
                           </td>
-                          <td className="px-4 py-2.5 font-medium text-[#0F172A]">
+                          <td className="px-4 py-2.5 font-medium text-[#0F172A] dark:text-slate-100">
                             {log.action}
-                            <span className="block text-[11.5px] font-normal capitalize text-slate-400">
+                            <span className="block text-[11.5px] font-normal capitalize text-slate-400 dark:text-slate-500">
                               {log.category}
                             </span>
                           </td>
-                          <td className="px-5 py-2.5 text-slate-600">
+                          <td className="px-5 py-2.5 text-slate-600 dark:text-slate-300">
                             {log.summary}
                             {log.targetLabel && (
-                              <span className="block text-[11.5px] text-slate-400 tabular-nums">
+                              <span className="block text-[11.5px] text-slate-400 dark:text-slate-500 tabular-nums">
                                 Ref: {log.targetLabel}
                               </span>
                             )}
@@ -1542,7 +1542,7 @@ export function ManagementView({
 
           {section === 'people' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 w-fit">
                 {(
                   [
                     { id: 'students', label: `Students (${cleanEnrolledStudents.length})` },
@@ -1559,8 +1559,8 @@ export function ManagementView({
                     onClick={() => setPeopleFilter(tab.id)}
                     className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       peopleFilter === tab.id
-                        ? 'bg-[#EEF2FF] text-[#3730A3]'
-                        : 'text-slate-600 hover:text-[#0F172A]'
+                        ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 text-[#3730A3] dark:text-indigo-300'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                     }`}
                   >
                     {tab.label}
@@ -1569,13 +1569,13 @@ export function ManagementView({
               </div>
 
               {peopleFilter === 'students' && (
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <div>
-                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                         Student hostel roster
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                         Only students enrolled here can access the Student portal.
                       </p>
                     </div>
@@ -1587,7 +1587,7 @@ export function ManagementView({
                           onChange={(e) =>
                             setStudentBlockFilter(e.target.value as 'All' | BlockName)
                           }
-                          className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                          className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                         >
                           <option value="All">Block: All</option>
                           {BLOCK_OPTIONS.map((b) => (
@@ -1596,22 +1596,22 @@ export function ManagementView({
                             </option>
                           ))}
                         </select>
-                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       </div>
                       <label className="relative block w-full sm:w-48">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                           type="text"
                           value={studentSearch}
                           onChange={(e) => setStudentSearch(e.target.value)}
                           placeholder="Search student..."
-                          className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                         />
                       </label>
                       <button
                         type="button"
                         onClick={exportStudentsCsv}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -1619,7 +1619,7 @@ export function ManagementView({
                       <button
                         type="button"
                         onClick={() => setEnrollOpen(true)}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
                         <span>Enroll</span>
@@ -1630,7 +1630,7 @@ export function ManagementView({
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[680px] border-collapse text-left">
                       <thead>
-                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                           <th className="px-5 py-2.5">Student &amp; email</th>
                           <th className="px-4 py-2.5">Reg No. &amp; Dept</th>
                           <th className="px-4 py-2.5">Block / Room</th>
@@ -1639,12 +1639,12 @@ export function ManagementView({
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13px]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                         {filteredStudents.length === 0 ? (
                           <tr>
                             <td
                               colSpan={6}
-                              className="px-5 py-10 text-center text-[13px] text-slate-500"
+                              className="px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400"
                             >
                               {hasStudentFilters ? (
                                 <>
@@ -1655,7 +1655,7 @@ export function ManagementView({
                                       setStudentBlockFilter('All');
                                       setStudentSearch('');
                                     }}
-                                    className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                    className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                   >
                                     Clear filters
                                   </button>
@@ -1666,7 +1666,7 @@ export function ManagementView({
                                   <button
                                     type="button"
                                     onClick={() => setEnrollOpen(true)}
-                                    className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                    className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                   >
                                     + Enroll first student
                                   </button>
@@ -1678,18 +1678,18 @@ export function ManagementView({
                           filteredStudents.map((s) => {
                             const active = signedInEmails.has(s.email.toLowerCase());
                             return (
-                              <tr key={s.id} className="hover:bg-slate-50/70">
+                              <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
                                 <td className="px-5 py-3">
-                                  <p className="font-semibold text-[#0F172A]">{s.name}</p>
-                                  <p className="text-[12px] text-slate-500">{s.email}</p>
+                                  <p className="font-semibold text-[#0F172A] dark:text-slate-100">{s.name}</p>
+                                  <p className="text-[12px] text-slate-500 dark:text-slate-400">{s.email}</p>
                                 </td>
-                                <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                <td className="px-4 py-3 text-slate-600 dark:text-slate-300 tabular-nums">
                                   {s.registerNo} · {s.deptAndSec}
                                 </td>
-                                <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                <td className="px-4 py-3 text-slate-600 dark:text-slate-300 tabular-nums">
                                   {s.block} · Room {s.room}
                                 </td>
-                                <td className="px-4 py-3 text-slate-500 tabular-nums">
+                                <td className="px-4 py-3 text-slate-500 dark:text-slate-400 tabular-nums">
                                   {s.parentPhone || '—'}
                                 </td>
                                 <td className="px-4 py-3">
@@ -1705,7 +1705,7 @@ export function ManagementView({
                                       onClick={() =>
                                         setModalTarget({ kind: 'student', id: s.id })
                                       }
-                                      className="text-[12.5px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                      className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -1719,7 +1719,7 @@ export function ManagementView({
                                           label: s.name,
                                         })
                                       }
-                                      className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                     >
                                       <Trash2 className="h-4 w-4" />
                                     </button>
@@ -1737,11 +1737,11 @@ export function ManagementView({
 
               {peopleFilter === 'staff' && (
                 <div className="space-y-6">
-                  <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
-                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  <section className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                    <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Add Resident Tutor / Hostel Supervisor
                     </h2>
-                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                       Authorize any {ALLOWED_EMAIL_DOMAIN} email to sign into the Resident
                       Tutor or Hostel Supervisor portal, or update an existing user immediately.
                     </p>
@@ -1756,7 +1756,7 @@ export function ManagementView({
                         value={staffEmail}
                         onChange={(e) => setStaffEmail(e.target.value)}
                         placeholder={`Staff email (*${ALLOWED_EMAIL_DOMAIN})`}
-                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                       <input
                         type="text"
@@ -1765,7 +1765,7 @@ export function ManagementView({
                         value={staffName}
                         onChange={(e) => setStaffName(e.target.value)}
                         placeholder="Full name"
-                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                       <input
                         type="text"
@@ -1774,7 +1774,7 @@ export function ManagementView({
                         value={staffId}
                         onChange={(e) => setStaffId(e.target.value)}
                         placeholder="Staff ID (e.g., RT-104)"
-                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] uppercase text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                       />
                       <div className="relative">
                         <select
@@ -1783,12 +1783,12 @@ export function ManagementView({
                           onChange={(e) =>
                             setStaffRole(e.target.value as 'tutor' | 'supervisor')
                           }
-                          className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-[13px] font-medium text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                          className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 pr-8 text-[13px] font-medium text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                         >
                           <option value="tutor">Resident Tutor</option>
                           <option value="supervisor">Hostel Supervisor</option>
                         </select>
-                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       </div>
                       <input
                         type="text"
@@ -1796,7 +1796,7 @@ export function ManagementView({
                         value={staffDept}
                         onChange={(e) => setStaffDept(e.target.value)}
                         placeholder="Department (e.g., Block A2 / Hostel Admin)"
-                        className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                       <div className="flex gap-2">
                         <input
@@ -1805,12 +1805,12 @@ export function ManagementView({
                           value={staffPhone}
                           onChange={(e) => setStaffPhone(e.target.value)}
                           placeholder="Phone (optional)"
-                          className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                          className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                         />
                         <button
                           type="submit"
                           disabled={savingStaff}
-                          className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap disabled:opacity-60 cursor-pointer"
+                          className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap disabled:opacity-60 cursor-pointer"
                         >
                           {savingStaff ? 'Saving...' : 'Authorize'}
                         </button>
@@ -1818,10 +1818,10 @@ export function ManagementView({
                     </form>
 
                     {staffInvites.length > 0 && (
-                      <div className="mt-4 overflow-x-auto border-t border-slate-100 pt-3">
+                      <div className="mt-4 overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
                         <table className="w-full min-w-[540px] border-collapse text-left">
                           <thead>
-                            <tr className="text-[11.5px] font-semibold text-slate-500">
+                            <tr className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
                               <th className="py-2 pr-4">Staff member</th>
                               <th className="px-3 py-2">Staff ID &amp; Dept</th>
                               <th className="px-3 py-2">Role</th>
@@ -1829,19 +1829,19 @@ export function ManagementView({
                               <th className="py-2 pl-3 text-right">Action</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 text-[13px]">
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                             {staffInvites.map((inv) => {
                               const active = signedInEmails.has(inv.email.toLowerCase());
                               return (
-                                <tr key={inv.id} className="hover:bg-slate-50/60">
+                                <tr key={inv.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                   <td className="py-2.5 pr-4">
-                                    <p className="font-semibold text-[#0F172A]">{inv.name}</p>
-                                    <p className="text-[12px] text-slate-500">{inv.email}</p>
+                                    <p className="font-semibold text-[#0F172A] dark:text-slate-100">{inv.name}</p>
+                                    <p className="text-[12px] text-slate-500 dark:text-slate-400">{inv.email}</p>
                                   </td>
-                                  <td className="px-3 py-2.5 text-slate-600 tabular-nums">
+                                  <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 tabular-nums">
                                     {inv.staffId} · {inv.department}
                                   </td>
-                                  <td className="px-3 py-2.5 font-medium text-[#0F172A]">
+                                  <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-slate-100">
                                     {roleDisplay(inv.role)}
                                   </td>
                                   <td className="px-3 py-2.5">
@@ -1861,7 +1861,7 @@ export function ManagementView({
                                           label: inv.name,
                                         })
                                       }
-                                      className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                     >
                                       <Trash2 className="h-4 w-4" />
                                     </button>
@@ -1875,31 +1875,31 @@ export function ManagementView({
                     )}
                   </section>
 
-                  <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                  <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                     <div className="px-5 py-4">
-                      <h2 className="text-[17px] font-bold text-[#0F172A]">
+                      <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                         Signed-in accounts &amp; role permissions
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                      <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                         Promote, demote, or remove active accounts across UniTel.
                       </p>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[540px] border-collapse text-left">
                         <thead>
-                          <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                          <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                             <th className="px-5 py-2.5">Name &amp; email</th>
                             <th className="px-4 py-2.5">ID / Unit</th>
                             <th className="px-4 py-2.5">Role</th>
                             <th className="px-5 py-2.5 text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-[13px]">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                           {users.length === 0 ? (
                             <tr>
                               <td
                                 colSpan={4}
-                                className="px-5 py-8 text-center text-[13px] text-slate-500"
+                                className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400"
                               >
                                 No signed-in accounts yet.
                               </td>
@@ -1911,19 +1911,19 @@ export function ManagementView({
                                 u.role === 'management' ||
                                 isAdminEmail(u.email);
                               return (
-                                <tr key={u.uid} className="hover:bg-slate-50/60">
+                                <tr key={u.uid} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                   <td className="px-5 py-3">
-                                    <p className="font-semibold text-[#0F172A]">{u.name}</p>
-                                    <p className="text-[12px] text-slate-500">{u.email}</p>
+                                    <p className="font-semibold text-[#0F172A] dark:text-slate-100">{u.name}</p>
+                                    <p className="text-[12px] text-slate-500 dark:text-slate-400">{u.email}</p>
                                   </td>
-                                  <td className="px-4 py-3 text-slate-600 tabular-nums">
+                                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300 tabular-nums">
                                     {u.role === 'student' && !isMgmtUser
                                       ? `${u.collegeId} · ${u.block}-${u.room}`
                                       : `${u.collegeId} · ${u.department}`}
                                   </td>
                                   <td className="px-4 py-3">
                                     {isMgmtUser ? (
-                                      <span className="text-[12.5px] font-semibold text-[#3730A3]">
+                                      <span className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300">
                                         Management (You)
                                       </span>
                                     ) : (
@@ -1943,7 +1943,7 @@ export function ManagementView({
                                             onToast('Could not update role.', 'error');
                                           }
                                         }}
-                                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                                        className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                                       >
                                         <option value="student">Student</option>
                                         <option value="tutor">Resident Tutor</option>
@@ -1964,12 +1964,12 @@ export function ManagementView({
                                             label: u.name,
                                           })
                                         }
-                                        className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                        className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                       >
                                         <Trash2 className="h-4 w-4" />
                                       </button>
                                     ) : (
-                                      <span className="text-[11.5px] font-medium text-slate-400">
+                                      <span className="text-[11.5px] font-medium text-slate-400 dark:text-slate-500">
                                         Protected
                                       </span>
                                     )}
@@ -1986,11 +1986,11 @@ export function ManagementView({
               )}
 
               {peopleFilter === 'techs' && (
-                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                <section className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Maintenance technicians
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Manage plumbers, electricians, and carpenters assigned to repair tickets.
                   </p>
                   <form
@@ -2004,7 +2004,7 @@ export function ManagementView({
                       value={techName}
                       onChange={(e) => setTechName(e.target.value)}
                       placeholder="Full name"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <input
                       type="text"
@@ -2013,7 +2013,7 @@ export function ManagementView({
                       value={techSpecialty}
                       onChange={(e) => setTechSpecialty(e.target.value)}
                       placeholder="Specialty (e.g., Electrical)"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <input
                       type="tel"
@@ -2021,18 +2021,18 @@ export function ManagementView({
                       value={techPhone}
                       onChange={(e) => setTechPhone(e.target.value)}
                       placeholder="Phone"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                     <button
                       type="submit"
-                      className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                      className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap cursor-pointer"
                     >
                       Add
                     </button>
                   </form>
-                  <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                  <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800">
                     {technicians.length === 0 ? (
-                      <p className="py-5 text-center text-[13px] text-slate-500">
+                      <p className="py-5 text-center text-[13px] text-slate-500 dark:text-slate-400">
                         No technicians added yet.
                       </p>
                     ) : (
@@ -2042,14 +2042,14 @@ export function ManagementView({
                           className="flex items-center justify-between gap-3 py-3"
                         >
                           <div>
-                            <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                            <p className="text-[13.5px] font-semibold text-[#0F172A] dark:text-slate-100">
                               {t.name} ·{' '}
-                              <span className="font-normal text-slate-500">
+                              <span className="font-normal text-slate-500 dark:text-slate-400">
                                 {t.specialty}
                               </span>
                             </p>
                             {t.phone && (
-                              <p className="text-[12px] text-slate-400 tabular-nums">
+                              <p className="text-[12px] text-slate-400 dark:text-slate-500 tabular-nums">
                                 {t.phone}
                               </p>
                             )}
@@ -2064,7 +2064,7 @@ export function ManagementView({
                                 label: t.name,
                               })
                             }
-                            className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                            className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -2079,7 +2079,7 @@ export function ManagementView({
 
           {section === 'operations' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 w-fit">
                 {(
                   [
                     { id: 'leaves', label: `Leaves (${leaveRequests.length})` },
@@ -2093,8 +2093,8 @@ export function ManagementView({
                     onClick={() => setOpsTab(tab.id)}
                     className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       opsTab === tab.id
-                        ? 'bg-[#EEF2FF] text-[#3730A3]'
-                        : 'text-slate-600 hover:text-[#0F172A]'
+                        ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 text-[#3730A3] dark:text-indigo-300'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                     }`}
                   >
                     {tab.label}
@@ -2103,9 +2103,9 @@ export function ManagementView({
               </div>
 
               {opsTab === 'leaves' && (
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Leave requests register
                     </h2>
                     <div className="flex flex-wrap items-center gap-2">
@@ -2113,7 +2113,7 @@ export function ManagementView({
                         aria-label="Filter leaves by stage"
                         value={leaveFilter}
                         onChange={(e) => setLeaveFilter(e.target.value)}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="All">Stage: All</option>
                         <option value="Pending">Pending only</option>
@@ -2124,19 +2124,19 @@ export function ManagementView({
                         <option value="Declined">Declined</option>
                       </select>
                       <label className="relative block w-full sm:w-48">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                           type="text"
                           value={leaveSearch}
                           onChange={(e) => setLeaveSearch(e.target.value)}
                           placeholder="Search leave..."
-                          className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                         />
                       </label>
                       <button
                         type="button"
                         onClick={exportLeavesCsv}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -2146,19 +2146,19 @@ export function ManagementView({
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px] border-collapse text-left">
                       <thead>
-                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                           <th className="px-5 py-2.5">Student</th>
                           <th className="px-4 py-2.5">Dates &amp; destination</th>
                           <th className="px-4 py-2.5">Stage</th>
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13px]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                         {filteredLeaves.length === 0 ? (
                           <tr>
                             <td
                               colSpan={4}
-                              className="px-5 py-10 text-center text-[13px] text-slate-500"
+                              className="px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400"
                             >
                               <p>No matching leave requests.</p>
                               {(leaveFilter !== 'All' || leaveSearch.trim()) && (
@@ -2168,7 +2168,7 @@ export function ManagementView({
                                     setLeaveFilter('All');
                                     setLeaveSearch('');
                                   }}
-                                  className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                 >
                                   Clear filters
                                 </button>
@@ -2177,16 +2177,16 @@ export function ManagementView({
                           </tr>
                         ) : (
                           filteredLeaves.map((l) => (
-                            <tr key={l.id} className="hover:bg-slate-50/70">
+                            <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
                               <td className="px-5 py-3">
-                                <p className="font-semibold text-[#0F172A]">
+                                <p className="font-semibold text-[#0F172A] dark:text-slate-100">
                                   {l.studentName}
                                 </p>
-                                <p className="text-[12px] text-slate-500 tabular-nums">
+                                <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
                                   {l.id} · Room {l.studentRoom}
                                 </p>
                               </td>
-                              <td className="px-4 py-3 text-slate-600 tabular-nums">
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300 tabular-nums">
                                 {formatDateRange(l.fromDate, l.returnDate)} · {l.destination}
                               </td>
                               <td className="px-4 py-3">
@@ -2199,7 +2199,7 @@ export function ManagementView({
                                     onClick={() =>
                                       setModalTarget({ kind: 'leave', id: l.id })
                                     }
-                                    className="text-[12.5px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                    className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                   >
                                     Manage
                                   </button>
@@ -2213,7 +2213,7 @@ export function ManagementView({
                                         label: `${l.id} · ${l.studentName}`,
                                       })
                                     }
-                                    className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -2229,9 +2229,9 @@ export function ManagementView({
               )}
 
               {opsTab === 'repairs' && (
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Repair tickets ledger
                     </h2>
                     <div className="flex flex-wrap items-center gap-2">
@@ -2241,7 +2241,7 @@ export function ManagementView({
                         onChange={(e) =>
                           setRepairBlockFilter(e.target.value as 'All' | BlockName)
                         }
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="All">Block: All</option>
                         {BLOCK_OPTIONS.map((b) => (
@@ -2256,7 +2256,7 @@ export function ManagementView({
                         onChange={(e) =>
                           setRepairStatusFilter(e.target.value as 'All' | RepairStatus)
                         }
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="All">Status: All</option>
                         <option value="Open">Open</option>
@@ -2265,19 +2265,19 @@ export function ManagementView({
                         <option value="Resolved">Resolved</option>
                       </select>
                       <label className="relative block w-full sm:w-44">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                         <input
                           type="text"
                           value={repairSearch}
                           onChange={(e) => setRepairSearch(e.target.value)}
                           placeholder="Search ticket..."
-                          className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:border-[#3730A3]"
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                         />
                       </label>
                       <button
                         type="button"
                         onClick={exportRepairsCsv}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>CSV</span>
@@ -2287,7 +2287,7 @@ export function ManagementView({
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px] border-collapse text-left">
                       <thead>
-                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                           <th className="px-5 py-2.5">Issue</th>
                           <th className="px-4 py-2.5">Location</th>
                           <th className="px-4 py-2.5">Status</th>
@@ -2295,12 +2295,12 @@ export function ManagementView({
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13px]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                         {filteredRepairs.length === 0 ? (
                           <tr>
                             <td
                               colSpan={5}
-                              className="px-5 py-10 text-center text-[13px] text-slate-500"
+                              className="px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400"
                             >
                               <p>No matching repair tickets.</p>
                               {hasRepairFilters && (
@@ -2311,7 +2311,7 @@ export function ManagementView({
                                     setRepairStatusFilter('All');
                                     setRepairSearch('');
                                   }}
-                                  className="mt-2 font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                  className="mt-2 font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                 >
                                   Clear filters
                                 </button>
@@ -2320,20 +2320,20 @@ export function ManagementView({
                           </tr>
                         ) : (
                           filteredRepairs.map((issue) => (
-                            <tr key={issue.id} className="hover:bg-slate-50/70">
+                            <tr key={issue.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
                               <td className="px-5 py-3">
-                                <p className="font-semibold text-[#0F172A]">
+                                <p className="font-semibold text-[#0F172A] dark:text-slate-100">
                                   {issue.id} · {issue.title}
                                 </p>
-                                <p className="text-[12px] text-slate-500">
+                                <p className="text-[12px] text-slate-500 dark:text-slate-400">
                                   {issue.reportedByName} ({issue.reportedById})
                                 </p>
                               </td>
-                              <td className="px-4 py-3 text-slate-600">{issue.location}</td>
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{issue.location}</td>
                               <td className="px-4 py-3">
                                 <StatusPill status={issue.status} />
                               </td>
-                              <td className="px-4 py-3 text-slate-600">
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                                 {issue.technician || 'Unassigned'}
                               </td>
                               <td className="px-5 py-3 text-right whitespace-nowrap">
@@ -2343,7 +2343,7 @@ export function ManagementView({
                                     onClick={() =>
                                       setModalTarget({ kind: 'issue', id: issue.id })
                                     }
-                                    className="text-[12.5px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                    className="text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                   >
                                     Manage
                                   </button>
@@ -2357,7 +2357,7 @@ export function ManagementView({
                                         label: `${issue.id} · ${issue.title}`,
                                       })
                                     }
-                                    className="inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -2373,14 +2373,14 @@ export function ManagementView({
               )}
 
               {opsTab === 'mess' && (
-                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                <section className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Weekly mess menu editor
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Separate items with commas. Saved menus sync live to students.
                   </p>
-                  <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 p-1">
+                  <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                     {DAYS_OF_WEEK.map((m) => (
                       <button
                         key={m.day}
@@ -2388,8 +2388,8 @@ export function ManagementView({
                         onClick={() => setEditDay(m.day)}
                         className={`rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
                           editDay === m.day
-                            ? 'bg-white text-[#3730A3] shadow-xs'
-                            : 'text-slate-500 hover:text-[#0F172A]'
+                            ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                         }`}
                       >
                         {m.day}
@@ -2398,52 +2398,52 @@ export function ManagementView({
                   </div>
                   <form onSubmit={handleSaveMenu} className="mt-4 space-y-3.5">
                     <label className="block space-y-1">
-                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                      <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                         Breakfast
                       </span>
                       <input
                         type="text"
                         value={breakfastText}
                         onChange={(e) => setBreakfastText(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                      <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                         Lunch
                       </span>
                       <input
                         type="text"
                         value={lunchText}
                         onChange={(e) => setLunchText(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                      <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                         Snacks
                       </span>
                       <input
                         type="text"
                         value={snacksText}
                         onChange={(e) => setSnacksText(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-[12px] font-semibold text-[#0F172A]">
+                      <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                         Dinner
                       </span>
                       <input
                         type="text"
                         value={dinnerText}
                         onChange={(e) => setDinnerText(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
                     <button
                       type="submit"
-                      className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                      className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                     >
                       Save {selectedDayInfo.fullName} menu
                     </button>
@@ -2454,30 +2454,30 @@ export function ManagementView({
           )}
 
           {section === 'circulars' && (
-            <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white">
+            <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
               <div className="flex items-center justify-between px-5 py-4">
                 <div>
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Published circulars &amp; alerts ({circulars.length})
                   </h2>
-                  <p className="mt-0.5 text-[12px] text-slate-500">
+                  <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
                     Notices published here appear immediately on student home feeds.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCircularModalOpen(true)}
-                  className="text-[13px] font-semibold text-[#3730A3] hover:underline whitespace-nowrap cursor-pointer"
+                  className="text-[13px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline whitespace-nowrap cursor-pointer"
                 >
                   + New circular
                 </button>
               </div>
               {circulars.length === 0 ? (
-                <p className="border-t border-slate-100 px-5 py-10 text-center text-[13px] text-slate-500">
+                <p className="border-t border-slate-100 dark:border-slate-800 px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
                   No circulars published yet.
                 </p>
               ) : (
-                <div className="divide-y divide-slate-100 border-t border-slate-100">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800">
                   {circulars.map((c) => (
                     <div
                       key={c.id}
@@ -2485,16 +2485,16 @@ export function ManagementView({
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[14px] font-semibold text-[#0F172A]">
+                          <p className="text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
                             {c.title}
                           </p>
                           <StatusPill status={c.tag} />
                         </div>
-                        <p className="text-[12.5px] text-slate-500">
+                        <p className="text-[12.5px] text-slate-500 dark:text-slate-400">
                           {c.subtitle} · {c.authorName} ({c.authorRole}) ·{' '}
                           {formatShortDate(c.date)}
                         </p>
-                        <p className="text-[12.5px] leading-relaxed text-slate-600">
+                        <p className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">
                           {c.body}
                         </p>
                       </div>
@@ -2508,7 +2508,7 @@ export function ManagementView({
                             label: c.title,
                           })
                         }
-                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                        className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -2561,17 +2561,17 @@ export function ManagementView({
           <form onSubmit={handleSaveStudentEdit} className="space-y-3">
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">Name</span>
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Name</span>
                 <input
                   type="text"
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Register No.
                 </span>
                 <input
@@ -2579,13 +2579,13 @@ export function ManagementView({
                   required
                   value={editRegNo}
                   onChange={(e) => setEditRegNo(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12.5px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-1.5 text-[12.5px] uppercase text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
             </div>
             <div className="grid grid-cols-3 gap-2">
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Dept &amp; Sec
                 </span>
                 <input
@@ -2593,28 +2593,28 @@ export function ManagementView({
                   required
                   value={editDeptSec}
                   onChange={(e) => setEditDeptSec(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">Age</span>
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Age</span>
                 <input
                   type="number"
                   min={10}
                   max={99}
                   value={editAge}
                   onChange={(e) => setEditAge(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Blood group
                 </span>
                 <select
                   value={editBlood}
                   onChange={(e) => setEditBlood(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 >
                   {BLOOD_GROUP_OPTIONS.map((bg) => (
                     <option key={bg} value={bg}>
@@ -2626,11 +2626,11 @@ export function ManagementView({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">Block</span>
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Block</span>
                 <select
                   value={editBlock}
                   onChange={(e) => setEditBlock(e.target.value as BlockName)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 >
                   {BLOCK_OPTIONS.map((b) => (
                     <option key={b} value={b}>
@@ -2640,38 +2640,38 @@ export function ManagementView({
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">Room</span>
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Room</span>
                 <input
                   type="text"
                   required
                   value={editRoom}
                   onChange={(e) => setEditRoom(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">Phone</span>
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Phone</span>
                 <input
                   type="tel"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-[11.5px] font-semibold text-[#0F172A]">Address</span>
+              <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Address</span>
               <input
                 type="text"
                 required
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Parent name
                 </span>
                 <input
@@ -2679,11 +2679,11 @@ export function ManagementView({
                   required
                   value={editParentName}
                   onChange={(e) => setEditParentName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Parent SMS / WhatsApp
                 </span>
                 <input
@@ -2691,14 +2691,14 @@ export function ManagementView({
                   required
                   value={editParentPhone}
                   onChange={(e) => setEditParentPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
             </div>
             <button
               type="submit"
               disabled={savingStudentEdit}
-              className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+              className="w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 disabled:opacity-60 cursor-pointer"
             >
               {savingStudentEdit ? 'Saving...' : 'Save bio changes'}
             </button>
@@ -2715,30 +2715,30 @@ export function ManagementView({
       >
         {activeLeave && (
           <div className="space-y-4">
-            <dl className="divide-y divide-slate-100 text-[13px]">
+            <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Student</dt>
-                <dd className="font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Student</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeLeave.studentName} ({activeLeave.studentId})
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Dates</dt>
-                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                <dt className="text-slate-500 dark:text-slate-400">Dates</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                   {formatDateRange(activeLeave.fromDate, activeLeave.returnDate)}
                 </dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Destination</dt>
-                <dd className="font-semibold text-[#0F172A]">{activeLeave.destination}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Destination</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">{activeLeave.destination}</dd>
               </div>
               <div className="flex justify-between py-2">
-                <dt className="text-slate-500">Reason</dt>
-                <dd className="font-semibold text-[#0F172A]">{activeLeave.reason}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Reason</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">{activeLeave.reason}</dd>
               </div>
             </dl>
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                 Management / Tutor remark
               </span>
               <input
@@ -2746,7 +2746,7 @@ export function ManagementView({
                 value={leaveNote}
                 onChange={(e) => setLeaveNote(e.target.value)}
                 placeholder="Optional note..."
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
             <div className="grid grid-cols-2 gap-2.5">
@@ -2761,7 +2761,7 @@ export function ManagementView({
                     onToast('Could not approve leave.', 'error');
                   }
                 }}
-                className="rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
               >
                 Approve leave
               </button>
@@ -2776,7 +2776,7 @@ export function ManagementView({
                     onToast('Could not decline leave.', 'error');
                   }
                 }}
-                className="rounded-xl border border-rose-200 bg-white py-2.5 text-[13px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+                className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-rose-950/35 py-2.5 text-[13px] font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
               >
                 Decline
               </button>
@@ -2794,15 +2794,15 @@ export function ManagementView({
       >
         {activeIssue && (
           <form onSubmit={handleSaveIssue} className="space-y-3.5">
-            <p className="text-[13px] text-slate-600">
+            <p className="text-[13px] text-slate-600 dark:text-slate-300">
               {activeIssue.title} · {activeIssue.location}
             </p>
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Technician</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Technician</span>
               <select
                 value={issueTech}
                 onChange={(e) => setIssueTech(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               >
                 {techOptions.map((t) => (
                   <option key={t} value={t}>
@@ -2812,11 +2812,11 @@ export function ManagementView({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Status</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Status</span>
               <select
                 value={issueStatus}
                 onChange={(e) => setIssueStatus(e.target.value as RepairStatus)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               >
                 <option value="Open">Open</option>
                 <option value="Scheduled">Scheduled</option>
@@ -2825,18 +2825,18 @@ export function ManagementView({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Visit window</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Visit window</span>
               <input
                 type="text"
                 value={issueWindow}
                 onChange={(e) => setIssueWindow(e.target.value)}
                 placeholder="Date / Time"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+              className="w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
             >
               Save update
             </button>

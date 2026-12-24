@@ -61,7 +61,7 @@ export function QrCodeSvg({ code, size = 84 }: QrCodeSvgProps) {
 
   return (
     <div
-      className="relative inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 shrink-0"
+      className="relative inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2.5 shrink-0"
       title={`Token ${code}`}
     >
       <svg

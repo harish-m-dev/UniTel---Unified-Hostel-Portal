@@ -527,23 +527,23 @@ export function HostelSupervisorView({
   const studentCount = users.filter((u) => u.role === 'student').length;
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] dark:bg-[#090D16] lg:flex-row">
       {/* Compact mobile top brand bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 backdrop-blur lg:hidden">
         <UniTelLogo size="sm" showText />
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onOpenProfile}
             aria-label="Edit profile"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             <UserCircle className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -551,13 +551,13 @@ export function HostelSupervisorView({
         </div>
       </header>
 
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[68px] items-center border-b border-slate-100 px-5 lg:flex">
+      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="hidden h-[68px] items-center border-b border-slate-100 dark:border-slate-800 px-5 lg:flex">
           <UniTelLogo size="md" showText />
         </div>
 
         <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 lg:block">
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 dark:text-slate-500 lg:block">
             WORKSPACE
           </p>
           <nav
@@ -582,8 +582,8 @@ export function HostelSupervisorView({
                   onClick={() => setSection(item.id)}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                      ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 font-semibold text-[#3730A3] dark:text-indigo-300'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-[#0F172A] dark:hover:text-slate-100'
                   }`}
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
@@ -594,22 +594,26 @@ export function HostelSupervisorView({
           </nav>
         </div>
 
-        <div className="hidden border-t border-slate-100 p-4 lg:block">
+        <div className="hidden border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
           <button
             type="button"
             onClick={onOpenProfile}
-            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 cursor-pointer"
+            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
           >
-            <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+            <p className="truncate text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
               {profile.name}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-slate-500">Hostel Supervisor</p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-400">{profile.email}</p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+              Hostel Supervisor
+            </p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-slate-500">
+              {profile.email}
+            </p>
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -618,19 +622,19 @@ export function HostelSupervisorView({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 sm:px-7">
           <div>
-            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A]">
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
               Hostel supervisor
             </h1>
-            <p className="text-[12px] font-medium text-slate-500 lg:hidden">
+            <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400 lg:hidden">
               {profile.name}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowNoticeModal(true)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
             <span>Post circular</span>
@@ -647,10 +651,12 @@ export function HostelSupervisorView({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+              className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none"
             >
-              <p className="text-[12px] font-medium text-slate-500">{stat.label}</p>
-              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+              <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
+                {stat.label}
+              </p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 tabular-nums">
                 {stat.value}
               </p>
             </div>
@@ -660,9 +666,9 @@ export function HostelSupervisorView({
         <main className="flex-1 p-4 sm:p-7">
           <div className="min-w-0 space-y-6">
             {section === 'issues' && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                     Open issues
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
@@ -673,7 +679,7 @@ export function HostelSupervisorView({
                         onChange={(e) =>
                           setBlockFilter(e.target.value as 'All' | BlockName)
                         }
-                        className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         {BLOCK_FILTERS.map((b) => (
                           <option key={b} value={b}>
@@ -681,7 +687,7 @@ export function HostelSupervisorView({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                     </div>
 
                     <div className="relative">
@@ -691,7 +697,7 @@ export function HostelSupervisorView({
                         onChange={(e) =>
                           setStatusFilter(e.target.value as 'All' | RepairStatus)
                         }
-                        className="appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         {STATUS_FILTERS.map((s) => (
                           <option key={s} value={s}>
@@ -699,7 +705,7 @@ export function HostelSupervisorView({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                     </div>
                   </div>
                 </div>
@@ -707,7 +713,7 @@ export function HostelSupervisorView({
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] border-collapse text-left">
                     <thead>
-                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                      <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         <th className="px-5 py-2.5">Issue</th>
                         <th className="px-4 py-2.5">Location</th>
                         <th className="px-4 py-2.5">Status</th>
@@ -715,12 +721,12 @@ export function HostelSupervisorView({
                         <th className="px-5 py-2.5 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13.5px]">
                       {filteredIssues.length === 0 ? (
                         <tr>
                           <td
                             colSpan={5}
-                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400"
                           >
                             No repair issues reported yet.
                           </td>
@@ -735,19 +741,21 @@ export function HostelSupervisorView({
                               key={issue.id}
                               onClick={() => handleSelectIssue(issue)}
                               className={`cursor-pointer transition-colors ${
-                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                                selected
+                                  ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                                  : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
                               }`}
                             >
-                              <td className="px-5 py-3.5 font-semibold text-[#0F172A]">
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] dark:text-slate-100">
                                 {issue.id} • {issue.title}
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600">
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300">
                                 {issue.location}
                               </td>
                               <td className="px-4 py-3.5">
                                 <StatusPill status={issue.status} />
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600">
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300">
                                 {issue.nextStep}
                               </td>
                               <td
@@ -765,7 +773,7 @@ export function HostelSupervisorView({
                                       label: `${issue.id} • ${issue.title}`,
                                     })
                                   }
-                                  className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>
@@ -781,14 +789,14 @@ export function HostelSupervisorView({
             )}
 
             {(section === 'issues' || section === 'records') && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                       Records
                     </h2>
                     {section === 'records' && (
-                      <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
+                      <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
                         {(['All', 'Resident', 'Leave', 'Repair'] as const).map((type) => (
                           <button
                             key={type}
@@ -796,8 +804,8 @@ export function HostelSupervisorView({
                             onClick={() => setRecordTypeFilter(type)}
                             className={`rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                               recordTypeFilter === type
-                                ? 'bg-white text-[#3730A3] shadow-xs'
-                                : 'text-slate-500 hover:text-[#0F172A]'
+                                ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
+                                : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                             }`}
                           >
                             {type}
@@ -808,13 +816,13 @@ export function HostelSupervisorView({
                   </div>
 
                   <label className="relative block w-full sm:w-52">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Find record..."
-                      className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-3 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                 </div>
@@ -822,19 +830,19 @@ export function HostelSupervisorView({
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
-                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                      <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         <th className="px-5 py-2.5">Record</th>
                         <th className="px-4 py-2.5">Type</th>
                         <th className="px-4 py-2.5">Detail</th>
                         <th className="px-5 py-2.5">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13.5px]">
                       {visibleRecords.length === 0 ? (
                         <tr>
                           <td
                             colSpan={4}
-                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400"
                           >
                             No matching records yet.
                           </td>
@@ -861,12 +869,19 @@ export function HostelSupervisorView({
                                 : Boolean(matchRepair);
 
                           return (
-                            <tr key={rec.key} className="hover:bg-slate-50/80">
-                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
+                            <tr
+                              key={rec.key}
+                              className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
+                            >
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                                 {rec.id}
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600">{rec.type}</td>
-                              <td className="px-4 py-3.5 text-slate-600">{rec.detail}</td>
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300">
+                                {rec.type}
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300">
+                                {rec.detail}
+                              </td>
                               <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-3">
                                   <button
@@ -886,7 +901,7 @@ export function HostelSupervisorView({
                                         });
                                       }
                                     }}
-                                    className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                                    className="text-[13px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                                   >
                                     {rec.action}
                                   </button>
@@ -917,7 +932,7 @@ export function HostelSupervisorView({
                                           });
                                         }
                                       }}
-                                      className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                      className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                     >
                                       <Trash2 className="h-4 w-4" />
                                     </button>
@@ -935,17 +950,17 @@ export function HostelSupervisorView({
             )}
 
             {section === 'mess' && (
-              <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div>
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Weekly mess menu editor
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Separate items with commas. Saved menus sync live to all students.
                   </p>
                 </div>
 
-                <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 p-1">
+                <div className="mt-4 grid grid-cols-7 gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                   {DAYS_OF_WEEK.map((m) => (
                     <button
                       key={m.day}
@@ -953,8 +968,8 @@ export function HostelSupervisorView({
                       onClick={() => setEditDay(m.day)}
                       className={`rounded-lg py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
                         editDay === m.day
-                          ? 'bg-white text-[#3730A3] shadow-xs'
-                          : 'text-slate-500 hover:text-[#0F172A]'
+                          ? 'bg-white dark:bg-slate-900 text-[#3730A3] dark:text-indigo-300 shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100'
                       }`}
                     >
                       {m.day}
@@ -964,7 +979,7 @@ export function HostelSupervisorView({
 
                 <form onSubmit={handleSaveMenu} className="mt-4 space-y-3.5">
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">
+                    <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                       Breakfast
                     </span>
                     <input
@@ -972,42 +987,48 @@ export function HostelSupervisorView({
                       value={breakfastText}
                       onChange={(e) => setBreakfastText(e.target.value)}
                       placeholder="e.g., Idli, Sambar, Coconut Chutney, Coffee"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">Lunch</span>
+                    <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                      Lunch
+                    </span>
                     <input
                       type="text"
                       value={lunchText}
                       onChange={(e) => setLunchText(e.target.value)}
                       placeholder="e.g., Rice, Sambar, Rasam, Poriyal, Curd"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">Snacks</span>
+                    <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                      Snacks
+                    </span>
                     <input
                       type="text"
                       value={snacksText}
                       onChange={(e) => setSnacksText(e.target.value)}
                       placeholder="e.g., Sundal, Tea"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">Dinner</span>
+                    <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                      Dinner
+                    </span>
                     <input
                       type="text"
                       value={dinnerText}
                       onChange={(e) => setDinnerText(e.target.value)}
                       placeholder="e.g., Dosa, Chutney, Chapathi, Kurma"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                    className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                   >
                     Save {selectedDayInfo.fullName} menu
                   </button>
@@ -1016,25 +1037,25 @@ export function HostelSupervisorView({
             )}
 
             {section === 'circulars' && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex items-center justify-between px-5 py-4">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Published circulars
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowNoticeModal(true)}
-                    className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                    className="text-[13px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     + New circular
                   </button>
                 </div>
                 {circulars.length === 0 ? (
-                  <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                  <p className="border-t border-slate-100 dark:border-slate-800 px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
                     No circulars published yet.
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-100 border-t border-slate-100">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                     {circulars.map((c) => (
                       <div
                         key={c.id}
@@ -1042,15 +1063,15 @@ export function HostelSupervisorView({
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-[14px] font-semibold text-[#0F172A]">
+                            <p className="text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
                               {c.title}
                             </p>
                             <StatusPill status={c.tag} />
                           </div>
-                          <p className="text-[12.5px] text-slate-500">
+                          <p className="text-[12.5px] text-slate-500 dark:text-slate-400">
                             {c.subtitle} • {c.authorName} • {formatShortDate(c.date)}
                           </p>
-                          <p className="text-[12.5px] leading-relaxed text-slate-600">
+                          <p className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">
                             {c.body}
                           </p>
                         </div>
@@ -1064,7 +1085,7 @@ export function HostelSupervisorView({
                               label: c.title,
                             })
                           }
-                          className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                          className="rounded-lg p-2 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1077,11 +1098,11 @@ export function HostelSupervisorView({
 
             {section === 'team' && (
               <div className="space-y-6">
-                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                <section className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Add Resident Tutor / Hostel Supervisor
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Pre-authorize a <span className="font-medium">{ALLOWED_EMAIL_DOMAIN}</span>{' '}
                     email so they sign directly into their staff portal, or update an
                     existing member immediately.
@@ -1097,7 +1118,7 @@ export function HostelSupervisorView({
                       value={staffEmail}
                       onChange={(e) => setStaffEmail(e.target.value)}
                       placeholder={`Staff email (*${ALLOWED_EMAIL_DOMAIN})`}
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <input
                       type="text"
@@ -1106,7 +1127,7 @@ export function HostelSupervisorView({
                       value={staffName}
                       onChange={(e) => setStaffName(e.target.value)}
                       placeholder="Full name"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <input
                       type="text"
@@ -1115,7 +1136,7 @@ export function HostelSupervisorView({
                       value={staffId}
                       onChange={(e) => setStaffId(e.target.value)}
                       placeholder="Staff ID (e.g., RT-104)"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 uppercase outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                     <div className="relative">
                       <select
@@ -1124,12 +1145,12 @@ export function HostelSupervisorView({
                         onChange={(e) =>
                           setStaffRole(e.target.value as 'tutor' | 'supervisor')
                         }
-                        className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-[13px] font-medium text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 pr-8 text-[13px] font-medium text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         <option value="tutor">Resident Tutor</option>
                         <option value="supervisor">Hostel Supervisor</option>
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                     </div>
                     <input
                       type="text"
@@ -1137,7 +1158,7 @@ export function HostelSupervisorView({
                       value={staffDept}
                       onChange={(e) => setStaffDept(e.target.value)}
                       placeholder="Department (e.g., Hostel Admin)"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <div className="flex gap-2">
                       <input
@@ -1146,12 +1167,12 @@ export function HostelSupervisorView({
                         value={staffPhone}
                         onChange={(e) => setStaffPhone(e.target.value)}
                         placeholder="Phone (optional)"
-                        className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                        className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                       />
                       <button
                         type="submit"
                         disabled={invitingStaff}
-                        className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap disabled:opacity-60 cursor-pointer"
+                        className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap disabled:opacity-60 cursor-pointer"
                       >
                         {invitingStaff ? 'Saving...' : 'Authorize'}
                       </button>
@@ -1159,10 +1180,10 @@ export function HostelSupervisorView({
                   </form>
 
                   {staffInvites.length > 0 && (
-                    <div className="mt-4 overflow-x-auto border-t border-slate-100 pt-3">
+                    <div className="mt-4 overflow-x-auto border-t border-slate-100 dark:border-slate-800 pt-3">
                       <table className="w-full min-w-[540px] border-collapse text-left">
                         <thead>
-                          <tr className="text-[11.5px] font-semibold text-slate-500">
+                          <tr className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
                             <th className="py-2 pr-4">Staff member</th>
                             <th className="px-3 py-2">Staff ID &amp; Dept</th>
                             <th className="px-3 py-2">Role</th>
@@ -1170,7 +1191,7 @@ export function HostelSupervisorView({
                             <th className="py-2 pl-3 text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-[13px]">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                           {staffInvites.map((inv) => {
                             const signedIn = users.some(
                               (u) =>
@@ -1178,15 +1199,22 @@ export function HostelSupervisorView({
                                 inv.email.trim().toLowerCase(),
                             );
                             return (
-                              <tr key={inv.id} className="hover:bg-slate-50/60">
+                              <tr
+                                key={inv.id}
+                                className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                              >
                                 <td className="py-2.5 pr-4">
-                                  <p className="font-semibold text-[#0F172A]">{inv.name}</p>
-                                  <p className="text-[12px] text-slate-500">{inv.email}</p>
+                                  <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                                    {inv.name}
+                                  </p>
+                                  <p className="text-[12px] text-slate-500 dark:text-slate-400">
+                                    {inv.email}
+                                  </p>
                                 </td>
-                                <td className="px-3 py-2.5 text-slate-600 tabular-nums">
+                                <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 tabular-nums">
                                   {inv.staffId} • {inv.department}
                                 </td>
-                                <td className="px-3 py-2.5 font-medium text-[#0F172A]">
+                                <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-slate-200">
                                   {inv.role === 'tutor'
                                     ? 'Resident Tutor'
                                     : 'Hostel Supervisor'}
@@ -1208,7 +1236,7 @@ export function HostelSupervisorView({
                                         label: inv.name,
                                       })
                                     }
-                                    className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -1222,12 +1250,12 @@ export function HostelSupervisorView({
                   )}
                 </section>
 
-                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                   <div className="px-5 py-4">
-                    <h2 className="text-[17px] font-bold text-[#0F172A]">
+                    <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                       Registered accounts &amp; roles
                     </h2>
-                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                       Promote signed-up `@psgitech.ac.in` accounts to Resident Tutor or
                       Hostel Supervisor.
                     </p>
@@ -1235,31 +1263,38 @@ export function HostelSupervisorView({
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[540px] border-collapse text-left">
                       <thead>
-                        <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                        <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                           <th className="px-5 py-2.5">Name &amp; email</th>
                           <th className="px-4 py-2.5">ID / Unit</th>
                           <th className="px-4 py-2.5">Role</th>
                           <th className="px-5 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13.5px]">
                         {visibleUsers.length === 0 ? (
                           <tr>
                             <td
                               colSpan={4}
-                              className="px-5 py-8 text-center text-[13px] text-slate-500"
+                              className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400"
                             >
                               No registered users yet.
                             </td>
                           </tr>
                         ) : (
                           visibleUsers.map((u) => (
-                            <tr key={u.uid} className="hover:bg-slate-50/60">
+                            <tr
+                              key={u.uid}
+                              className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                            >
                               <td className="px-5 py-3">
-                                <p className="font-semibold text-[#0F172A]">{u.name}</p>
-                                <p className="text-[12px] text-slate-500">{u.email}</p>
+                                <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                                  {u.name}
+                                </p>
+                                <p className="text-[12px] text-slate-500 dark:text-slate-400">
+                                  {u.email}
+                                </p>
                               </td>
-                              <td className="px-4 py-3 text-slate-600 tabular-nums">
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300 tabular-nums">
                                 {u.role === 'student'
                                   ? `${u.collegeId} • ${u.block}-${u.room}`
                                   : `${u.collegeId} • ${u.department}`}
@@ -1277,7 +1312,7 @@ export function HostelSupervisorView({
                                       onToast('Could not update role.', 'error');
                                     }
                                   }}
-                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                                 >
                                   <option value="student">Student</option>
                                   <option value="tutor">Resident Tutor</option>
@@ -1297,12 +1332,12 @@ export function HostelSupervisorView({
                                         label: u.name,
                                       })
                                     }
-                                    className="inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    className="inline-flex rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
                                 ) : (
-                                  <span className="text-[11.5px] font-medium text-slate-400">
+                                  <span className="text-[11.5px] font-medium text-slate-400 dark:text-slate-500">
                                     You
                                   </span>
                                 )}
@@ -1315,11 +1350,11 @@ export function HostelSupervisorView({
                   </div>
                 </section>
 
-                <section className="rounded-[16px] border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                  <h2 className="text-[17px] font-bold text-[#0F172A]">
+                <section className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
+                  <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-slate-100">
                     Maintenance technicians
                   </h2>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                     Add real hostel electricians, plumbers, or carpenters for ticket
                     assignment.
                   </p>
@@ -1335,7 +1370,7 @@ export function HostelSupervisorView({
                       value={techName}
                       onChange={(e) => setTechName(e.target.value)}
                       placeholder="Full name"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <input
                       type="text"
@@ -1344,7 +1379,7 @@ export function HostelSupervisorView({
                       value={techSpecialty}
                       onChange={(e) => setTechSpecialty(e.target.value)}
                       placeholder="Specialty (e.g., Plumbing)"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                     <input
                       type="tel"
@@ -1352,19 +1387,19 @@ export function HostelSupervisorView({
                       value={techPhone}
                       onChange={(e) => setTechPhone(e.target.value)}
                       placeholder="Phone"
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                     <button
                       type="submit"
-                      className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                      className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap cursor-pointer"
                     >
                       Add
                     </button>
                   </form>
 
-                  <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                  <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                     {technicians.length === 0 ? (
-                      <p className="py-5 text-center text-[13px] text-slate-500">
+                      <p className="py-5 text-center text-[13px] text-slate-500 dark:text-slate-400">
                         No technicians added yet.
                       </p>
                     ) : (
@@ -1374,14 +1409,14 @@ export function HostelSupervisorView({
                           className="flex items-center justify-between gap-3 py-3"
                         >
                           <div>
-                            <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                            <p className="text-[13.5px] font-semibold text-[#0F172A] dark:text-slate-100">
                               {t.name}{' '}
-                              <span className="font-normal text-slate-500">
+                              <span className="font-normal text-slate-500 dark:text-slate-400">
                                 • {t.specialty}
                               </span>
                             </p>
                             {t.phone && (
-                              <p className="text-[12px] text-slate-400 tabular-nums">
+                              <p className="text-[12px] text-slate-400 dark:text-slate-500 tabular-nums">
                                 {t.phone}
                               </p>
                             )}
@@ -1396,7 +1431,7 @@ export function HostelSupervisorView({
                                 label: t.name,
                               })
                             }
-                            className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                            className="rounded-lg p-2 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1422,21 +1457,25 @@ export function HostelSupervisorView({
         {editingUser && (
           <form onSubmit={handleSaveResident} className="space-y-3.5">
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Name</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Name
+              </span>
               <input
                 type="text"
                 value={resName}
                 onChange={(e) => setResName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Role</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Role
+              </span>
               <select
                 value={resRole}
                 onChange={(e) => setResRole(e.target.value as Role)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               >
                 <option value="student">Student</option>
                 <option value="tutor">Resident Tutor</option>
@@ -1448,11 +1487,13 @@ export function HostelSupervisorView({
               <>
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">Block</span>
+                    <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                      Block
+                    </span>
                     <select
                       value={resBlock}
                       onChange={(e) => setResBlock(e.target.value as BlockName)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     >
                       {BLOCK_OPTIONS.map((b) => (
                         <option key={b} value={b}>
@@ -1462,59 +1503,63 @@ export function HostelSupervisorView({
                     </select>
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
+                    <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                      Room
+                    </span>
                     <input
                       type="text"
                       value={resRoom}
                       onChange={(e) => setResRoom(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                   </label>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                       Register No.
                     </span>
                     <input
                       type="text"
                       value={resRegNo}
                       onChange={(e) => setResRegNo(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 uppercase outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                       Dept &amp; Sec
                     </span>
                     <input
                       type="text"
                       value={resDeptSec}
                       onChange={(e) => setResDeptSec(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">Age</span>
+                    <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
+                      Age
+                    </span>
                     <input
                       type="number"
                       min={10}
                       max={99}
                       value={resAge}
                       onChange={(e) => setResAge(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                    <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                       Blood group
                     </span>
                     <select
                       value={resBlood}
                       onChange={(e) => setResBlood(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     >
                       {BLOOD_GROUP_OPTIONS.map((bg) => (
                         <option key={bg} value={bg}>
@@ -1525,66 +1570,70 @@ export function HostelSupervisorView({
                   </label>
                 </div>
                 <label className="block space-y-1">
-                  <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                  <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                     Address
                   </span>
                   <input
                     type="text"
                     value={resAddress}
                     onChange={(e) => setResAddress(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-2 rounded-xl bg-indigo-50/50 p-2.5">
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-indigo-100/70 dark:border-indigo-500/20 bg-indigo-50/50 dark:bg-indigo-950/35 p-2.5">
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-semibold text-[#0F172A]">
+                    <span className="text-[11px] font-semibold text-[#0F172A] dark:text-slate-200">
                       Parent name
                     </span>
                     <input
                       type="text"
                       value={resParentName}
                       onChange={(e) => setResParentName(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3]"
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[12px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-semibold text-[#0F172A]">
+                    <span className="text-[11px] font-semibold text-[#0F172A] dark:text-slate-200">
                       Parent phone
                     </span>
                     <input
                       type="tel"
                       value={resParentPhone}
                       onChange={(e) => setResParentPhone(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12px] outline-none focus:border-[#3730A3] tabular-nums"
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[12px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                     />
                   </label>
                 </div>
               </>
             ) : (
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">Department</span>
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                  Department
+                </span>
                 <input
                   type="text"
                   value={resDeptSec}
                   onChange={(e) => setResDeptSec(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 />
               </label>
             )}
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Phone</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Phone
+              </span>
               <input
                 type="text"
                 value={resPhone}
                 onChange={(e) => setResPhone(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
               />
             </label>
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+              className="w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
             >
               Save account
             </button>
@@ -1600,7 +1649,7 @@ export function HostelSupervisorView({
                     label: editingUser.name,
                   })
                 }
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/35 py-2 text-[12.5px] font-semibold text-[#BE123C] dark:text-rose-400 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Remove account</span>
@@ -1619,38 +1668,38 @@ export function HostelSupervisorView({
       >
         {viewingLeave && (
           <div>
-            <dl className="divide-y divide-slate-100 text-[13px]">
+            <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-[13px]">
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-slate-500">Student</dt>
-                <dd className="text-right font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Student</dt>
+                <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                   {viewingLeave.studentName} ({viewingLeave.studentId})
                 </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
-                <dt className="text-slate-500">Dates</dt>
-                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                <dt className="text-slate-500 dark:text-slate-400">Dates</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                   {formatDateRange(viewingLeave.fromDate, viewingLeave.returnDate)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-slate-500">Destination</dt>
-                <dd className="text-right font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Destination</dt>
+                <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                   {viewingLeave.destination}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-slate-500">Reason</dt>
-                <dd className="text-right font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Reason</dt>
+                <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                   {viewingLeave.reason}
                 </dd>
               </div>
               {(viewingLeave.parentName || viewingLeave.parentPhone) && (
                 <div className="flex items-center justify-between gap-2 py-2.5">
-                  <dt className="text-slate-500">Parent</dt>
-                  <dd className="text-right font-semibold text-[#0F172A]">
+                  <dt className="text-slate-500 dark:text-slate-400">Parent</dt>
+                  <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                     {viewingLeave.parentName || 'Guardian'}
                     {viewingLeave.parentPhone && (
-                      <span className="block text-[11.5px] font-medium text-slate-500 tabular-nums">
+                      <span className="block text-[11.5px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                         {viewingLeave.parentPhone}
                       </span>
                     )}
@@ -1658,21 +1707,21 @@ export function HostelSupervisorView({
                 </div>
               )}
               <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-slate-500">Parent consent</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Parent consent</dt>
                 <dd className="text-right font-semibold">
                   {viewingLeave.parentApproved ||
                   viewingLeave.stage === 'Tutor review' ||
                   viewingLeave.stage === 'Warden' ||
                   viewingLeave.stage === 'Approved' ? (
-                    <span className="text-[#065F46]">Confirmed</span>
+                    <span className="text-[#065F46] dark:text-emerald-400">Confirmed</span>
                   ) : (
-                    <span className="text-[#9A3412]">Pending</span>
+                    <span className="text-[#9A3412] dark:text-amber-300">Pending</span>
                   )}
                 </dd>
               </div>
             </dl>
             {viewingLeave.tutorNote && (
-              <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[12px] text-slate-600">
+              <p className="mt-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 text-[12px] text-slate-600 dark:text-slate-300">
                 {viewingLeave.tutorNote}
               </p>
             )}
@@ -1685,7 +1734,7 @@ export function HostelSupervisorView({
                   label: `${viewingLeave.id} • ${viewingLeave.studentName}`,
                 })
               }
-              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/35 py-2 text-[12.5px] font-semibold text-[#BE123C] dark:text-rose-400 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Delete leave request</span>
@@ -1704,24 +1753,26 @@ export function HostelSupervisorView({
         {activeIssue && (
           <form onSubmit={handleSaveIssue} className="space-y-4">
             <div className="space-y-1">
-              <p className="text-[12.5px] font-semibold text-[#0F172A]">Fault</p>
-              <p className="text-[13.5px] text-slate-600">
+              <p className="text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Fault
+              </p>
+              <p className="text-[13.5px] text-slate-600 dark:text-slate-300">
                 {activeIssue.title} [{activeIssue.location}]
               </p>
-              <p className="text-[12px] text-slate-400">
+              <p className="text-[12px] text-slate-400 dark:text-slate-500">
                 Reported by {activeIssue.reportedByName} ({activeIssue.reportedById})
               </p>
             </div>
 
             <label className="block space-y-1.5">
-              <span className="text-[12.5px] font-semibold text-[#0F172A]">
+              <span className="text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                 Technician
               </span>
               <div className="relative">
                 <select
                   value={draftTech}
                   onChange={(e) => setDraftTech(e.target.value)}
-                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-9 text-[13.5px] text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                  className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 pr-9 text-[13.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                 >
                   {techOptions.map((t) => (
                     <option key={t} value={t}>
@@ -1729,12 +1780,14 @@ export function HostelSupervisorView({
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               </div>
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-[12.5px] font-semibold text-[#0F172A]">Status</span>
+              <span className="text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Status
+              </span>
               <div className="relative">
                 <select
                   value={draftStatus}
@@ -1742,19 +1795,19 @@ export function HostelSupervisorView({
                     setDraftStatus(e.target.value as RepairStatus);
                     setOtpWarning(null);
                   }}
-                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-9 text-[13.5px] text-[#0F172A] outline-none focus:border-[#3730A3] cursor-pointer"
+                  className="w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 pr-9 text-[13.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                 >
                   <option value="Open">Open</option>
                   <option value="Scheduled">Scheduled</option>
                   <option value="Awaiting OTP">Awaiting OTP</option>
                   <option value="Resolved">Resolved</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               </div>
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-[12.5px] font-semibold text-[#0F172A]">
+              <span className="text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                 Visit window
               </span>
               <input
@@ -1762,11 +1815,11 @@ export function HostelSupervisorView({
                 value={draftWindow}
                 onChange={(e) => setDraftWindow(e.target.value)}
                 placeholder="Date / Time"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2.5 text-[13.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
 
-            <div className="flex items-start gap-2 rounded-xl bg-[#EEF2FF] px-3 py-2.5 text-[12px] font-medium text-[#3730A3]">
+            <div className="flex items-start gap-2 rounded-xl border border-transparent dark:border-indigo-500/25 bg-[#EEF2FF] dark:bg-indigo-500/15 px-3 py-2.5 text-[12px] font-medium text-[#3730A3] dark:text-indigo-300">
               <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
               <span>
                 Student OTP required to resolve
@@ -1777,14 +1830,14 @@ export function HostelSupervisorView({
             </div>
 
             {otpWarning && (
-              <p className="rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-[#BE123C]">
+              <p className="rounded-xl border border-rose-200/70 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/45 px-3 py-2 text-[12px] font-medium text-[#BE123C] dark:text-rose-300">
                 {otpWarning}
               </p>
             )}
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0F172A] py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+              className="w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
             >
               Save update
             </button>
@@ -1799,7 +1852,7 @@ export function HostelSupervisorView({
                   label: `${activeIssue.id} • ${activeIssue.title}`,
                 })
               }
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 py-2 text-[12.5px] font-semibold text-[#BE123C] transition-colors hover:bg-rose-50 cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/35 py-2 text-[12.5px] font-semibold text-[#BE123C] dark:text-rose-400 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Delete issue</span>

@@ -228,9 +228,9 @@ function PortalShell({
   );
 
   return (
-    <div className="min-h-full bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-full bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-slate-100">
       {showLiveMgmtBar && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-[#0F172A] px-4 py-2 text-white sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-[#0F172A] dark:bg-slate-950 px-4 py-2 text-white sm:px-6">
           <div className="flex items-center gap-2 text-[12px]">
             <span className="rounded-md bg-white/15 px-2 py-0.5 font-semibold">
               Management
@@ -349,7 +349,7 @@ function PortalShell({
             <div
               role="status"
               className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
-                notice.tone === 'error' ? 'bg-[#BE123C]' : 'bg-[#0F172A]'
+                notice.tone === 'error' ? 'bg-[#BE123C] dark:bg-rose-700' : 'bg-[#0F172A] dark:bg-slate-800 dark:border dark:border-slate-700'
               }`}
             >
               {notice.message}
@@ -389,7 +389,7 @@ function PortalShell({
             <div
               role="status"
               className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
-                notice.tone === 'error' ? 'bg-[#BE123C]' : 'bg-[#0F172A]'
+                notice.tone === 'error' ? 'bg-[#BE123C] dark:bg-rose-700' : 'bg-[#0F172A] dark:bg-slate-800 dark:border dark:border-slate-700'
               }`}
             >
               {notice.message}
@@ -436,7 +436,7 @@ function PortalShell({
             <div
               role="status"
               className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-white shadow-lg ${
-                notice.tone === 'error' ? 'bg-[#BE123C]' : 'bg-[#0F172A]'
+                notice.tone === 'error' ? 'bg-[#BE123C] dark:bg-rose-700' : 'bg-[#0F172A] dark:bg-slate-800 dark:border dark:border-slate-700'
               }`}
             >
               {notice.message}
@@ -497,9 +497,9 @@ function UniTelWorkspace({
 
   if (db.profileLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8FAFC] p-4">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8FAFC] dark:bg-[#090D16] p-4">
         <UniTelLogo size="lg" showText />
-        <p className="text-[13.5px] font-medium text-slate-500">
+        <p className="text-[13.5px] font-medium text-slate-500 dark:text-slate-400">
           Loading your hostel account...
         </p>
       </div>
@@ -508,16 +508,16 @@ function UniTelWorkspace({
 
   if (db.enrollmentMissing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
-        <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 bg-white p-7 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16] p-4">
+        <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-[20px] font-bold text-[#0F172A]">
+          <h1 className="mt-4 text-[20px] font-bold text-[#0F172A] dark:text-slate-100">
             Not enrolled yet
           </h1>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
-            Your email (<span className="font-semibold text-[#0F172A]">{user.email}</span>)
+          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+            Your email (<span className="font-semibold text-[#0F172A] dark:text-slate-100">{user.email}</span>)
             has not been added to the hostel roster yet. Students must be enrolled by a{' '}
             <span className="font-semibold">Resident Tutor</span>, and staff must be added
             under <span className="font-semibold">Users &amp; Techs</span> by the Hostel
@@ -526,14 +526,14 @@ function UniTelWorkspace({
           <button
             type="button"
             onClick={() => void db.recheckEnrollment()}
-            className="mt-6 w-full rounded-xl bg-[#0F172A] py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            className="mt-6 w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
           >
             Check enrollment again
           </button>
           <button
             type="button"
             onClick={handleSignOut}
-            className="mt-2.5 w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            className="mt-2.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             Sign out
           </button>
@@ -569,16 +569,16 @@ function UniTelWorkspace({
           ? 'Open Resident Tutor portal'
           : 'Open Student portal';
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
-        <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 bg-white p-7 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-[#BE123C]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16] p-4">
+        <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-[#BE123C] dark:text-rose-400">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-[20px] font-bold text-[#0F172A]">
+          <h1 className="mt-4 text-[20px] font-bold text-[#0F172A] dark:text-slate-100">
             Staff access required
           </h1>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
-            Your account (<span className="font-semibold">{db.profile.email}</span>) is
+          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+            Your account (<span className="font-semibold text-[#0F172A] dark:text-slate-100">{db.profile.email}</span>) is
             currently registered as{' '}
             <span className="font-semibold capitalize">{db.profile.role}</span>. Ask
             your Hostel Supervisor to assign staff access.
@@ -586,14 +586,14 @@ function UniTelWorkspace({
           <button
             type="button"
             onClick={() => onChangePortal(fallbackRole)}
-            className="mt-6 w-full rounded-xl bg-[#0F172A] py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            className="mt-6 w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
           >
             {fallbackLabel}
           </button>
           <button
             type="button"
             onClick={handleSignOut}
-            className="mt-2.5 w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            className="mt-2.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             Sign out
           </button>
@@ -638,8 +638,8 @@ function DemoWorkspace({
   };
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#F8FAFC]">
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-indigo-700/30 bg-[#3730A3] px-3 text-white sm:px-4">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#F8FAFC] dark:bg-[#090D16]">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-indigo-700/30 dark:border-indigo-500/20 bg-[#3730A3] dark:bg-indigo-950 px-3 text-white sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="inline-flex shrink-0 items-center rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white">
             DEMO
@@ -682,7 +682,7 @@ function DemoWorkspace({
           <button
             type="button"
             onClick={onExitDemo}
-            className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0F172A] transition-colors hover:bg-indigo-50 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1 text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-100 transition-colors hover:bg-indigo-50 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-3 w-3" />
             <span className="hidden sm:inline">Exit demo</span>
@@ -768,7 +768,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16]">
         <UniTelLogo size="lg" showText />
       </div>
     );

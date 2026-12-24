@@ -439,23 +439,23 @@ export function ResidentTutorView({
           : 'Final approve';
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:flex-row">
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] dark:bg-[#090D16] lg:flex-row">
       {/* Compact mobile top brand bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-4 backdrop-blur lg:hidden">
         <UniTelLogo size="sm" showText />
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onOpenProfile}
             aria-label="Edit profile"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             <UserCircle className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -463,13 +463,13 @@ export function ResidentTutorView({
         </div>
       </header>
 
-      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="hidden h-[68px] items-center border-b border-slate-100 px-5 lg:flex">
+      <aside className="flex w-full shrink-0 flex-col border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="hidden h-[68px] items-center border-b border-slate-100 dark:border-slate-800 px-5 lg:flex">
           <UniTelLogo size="md" showText />
         </div>
 
         <div className="flex flex-1 flex-col p-3 lg:p-4">
-          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 lg:block">
+          <p className="mb-2 hidden px-2.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 dark:text-slate-500 lg:block">
             WORKSPACE
           </p>
           <nav
@@ -496,8 +496,8 @@ export function ResidentTutorView({
                   }}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#EEF2FF] font-semibold text-[#3730A3]'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-[#0F172A]'
+                      ? 'bg-[#EEF2FF] dark:bg-indigo-500/15 font-semibold text-[#3730A3] dark:text-indigo-300'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-[#0F172A] dark:hover:text-slate-100'
                   }`}
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
@@ -508,22 +508,26 @@ export function ResidentTutorView({
           </nav>
         </div>
 
-        <div className="hidden border-t border-slate-100 p-4 lg:block">
+        <div className="hidden border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
           <button
             type="button"
             onClick={onOpenProfile}
-            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 cursor-pointer"
+            className="w-full rounded-xl p-2 -m-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
           >
-            <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+            <p className="truncate text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
               {profile.name}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-slate-500">Resident Tutor</p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-400">{profile.email}</p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+              Resident Tutor
+            </p>
+            <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-slate-500">
+              {profile.email}
+            </p>
           </button>
           <button
             type="button"
             onClick={onSignOut}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12.5px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0F172A] cursor-pointer"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign out</span>
@@ -532,12 +536,12 @@ export function ResidentTutorView({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-7">
+        <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 sm:px-7">
           <div>
-            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A]">
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
               Resident tutor
             </h1>
-            <p className="text-[12px] font-medium text-slate-500 lg:hidden">
+            <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400 lg:hidden">
               {profile.name}
             </p>
           </div>
@@ -545,7 +549,7 @@ export function ResidentTutorView({
             <button
               type="button"
               onClick={() => setShowEnrollModal(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#3730A3]/25 bg-[#EEF2FF] px-3.5 py-2 text-[12.5px] font-semibold text-[#3730A3] transition-colors hover:bg-indigo-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-[#3730A3]/25 dark:border-indigo-500/40 bg-[#EEF2FF] dark:bg-indigo-500/15 px-3.5 py-2 text-[12.5px] font-semibold text-[#3730A3] dark:text-indigo-300 transition-colors hover:bg-indigo-100 dark:hover:bg-indigo-500/25 cursor-pointer"
             >
               <UserPlus className="h-3.5 w-3.5" strokeWidth={2.2} />
               <span>Add student</span>
@@ -553,7 +557,7 @@ export function ResidentTutorView({
             <button
               type="button"
               onClick={() => setShowNoticeModal(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
               <span>Issue circular</span>
@@ -571,10 +575,12 @@ export function ResidentTutorView({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-[16px] border border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+              className="rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none"
             >
-              <p className="text-[12px] font-medium text-slate-500">{stat.label}</p>
-              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] tabular-nums">
+              <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
+                {stat.label}
+              </p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100 tabular-nums">
                 {stat.value}
               </p>
             </div>
@@ -584,20 +590,20 @@ export function ResidentTutorView({
         <main className="flex-1 p-4 sm:p-7">
           <div className="min-w-0 space-y-6">
             {section === 'leave' && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                     Leave requests
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="relative block">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search..."
-                        className="w-36 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                        className="w-36 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
                     <div className="relative">
@@ -609,7 +615,7 @@ export function ResidentTutorView({
                             e.target.value as (typeof LEAVE_FILTER_OPTIONS)[number],
                           )
                         }
-                        className="appearance-none rounded-xl border border-indigo-200 bg-white py-1.5 pl-3 pr-8 text-[12px] font-semibold text-[#3730A3] outline-none focus:border-[#3730A3] cursor-pointer"
+                        className="appearance-none rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-white dark:bg-slate-900 py-1.5 pl-3 pr-8 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 cursor-pointer"
                       >
                         {LEAVE_FILTER_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
@@ -617,7 +623,7 @@ export function ResidentTutorView({
                           </option>
                         ))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#3730A3]" />
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#3730A3] dark:text-indigo-300" />
                     </div>
                   </div>
                 </div>
@@ -625,7 +631,7 @@ export function ResidentTutorView({
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
-                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                      <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         <th className="px-5 py-2.5">Request</th>
                         <th className="px-4 py-2.5">Student</th>
                         <th className="px-4 py-2.5">Leave dates</th>
@@ -633,12 +639,12 @@ export function ResidentTutorView({
                         <th className="px-5 py-2.5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13.5px]">
                       {filteredLeaves.length === 0 ? (
                         <tr>
                           <td
                             colSpan={5}
-                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400"
                           >
                             No leave requests yet.
                           </td>
@@ -655,18 +661,20 @@ export function ResidentTutorView({
                               }}
                               className={`cursor-pointer transition-colors ${
                                 selected && detailKind === 'leave'
-                                  ? 'bg-[#EEF2FF]/75'
-                                  : 'hover:bg-slate-50/80'
+                                  ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                                  : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
                               }`}
                             >
-                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] tabular-nums">
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                                 {req.id}
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600">
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300">
                                 {req.studentName}{' '}
-                                <span className="text-slate-400">({req.studentId})</span>
+                                <span className="text-slate-400 dark:text-slate-500">
+                                  ({req.studentId})
+                                </span>
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600 tabular-nums">
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 tabular-nums">
                                 {formatDateRange(req.fromDate, req.returnDate)}
                               </td>
                               <td className="px-4 py-3.5">
@@ -687,7 +695,7 @@ export function ResidentTutorView({
                                       description: `Permanently delete ${req.studentName}'s leave request (${formatDateRange(req.fromDate, req.returnDate)})?`,
                                     })
                                   }
-                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>
@@ -703,12 +711,12 @@ export function ResidentTutorView({
             )}
 
             {(section === 'leave' || section === 'complaints') && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex items-center justify-between gap-3 px-5 py-4">
-                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                  <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                     Open complaints
                   </h2>
-                  <span className="text-[12px] font-medium text-slate-400 tabular-nums">
+                  <span className="text-[12px] font-medium text-slate-400 dark:text-slate-500 tabular-nums">
                     {visibleComplaints.length} shown
                   </span>
                 </div>
@@ -716,7 +724,7 @@ export function ResidentTutorView({
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
-                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                      <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         <th className="px-5 py-2.5">Issue</th>
                         <th className="px-4 py-2.5">Location</th>
                         <th className="px-4 py-2.5">Status</th>
@@ -724,12 +732,12 @@ export function ResidentTutorView({
                         <th className="px-5 py-2.5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-[13.5px]">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13.5px]">
                       {visibleComplaints.length === 0 ? (
                         <tr>
                           <td
                             colSpan={5}
-                            className="px-5 py-8 text-center text-[13px] text-slate-500"
+                            className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400"
                           >
                             No open complaints right now.
                           </td>
@@ -748,20 +756,20 @@ export function ResidentTutorView({
                               }}
                               className={`cursor-pointer transition-colors ${
                                 selected && detailKind === 'complaint'
-                                  ? 'bg-[#EEF2FF]/75'
-                                  : 'hover:bg-slate-50/80'
+                                  ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                                  : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
                               }`}
                             >
-                              <td className="px-5 py-3.5 font-semibold text-[#0F172A]">
+                              <td className="px-5 py-3.5 font-semibold text-[#0F172A] dark:text-slate-100">
                                 {issue.id} • {issue.title}
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600">
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300">
                                 {issue.location}
                               </td>
                               <td className="px-4 py-3.5">
                                 <StatusPill status={issue.status} />
                               </td>
-                              <td className="px-4 py-3.5 text-slate-600 tabular-nums">
+                              <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 tabular-nums">
                                 {issue.visitWindow
                                   ? issue.visitWindow
                                   : issue.isShared
@@ -783,7 +791,7 @@ export function ResidentTutorView({
                                       description: `Permanently delete "${issue.title}" (${issue.location})?`,
                                     })
                                   }
-                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                  className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </button>
@@ -799,25 +807,25 @@ export function ResidentTutorView({
             )}
 
             {section === 'students' && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                   <div>
-                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                       Enrolled students
                     </h2>
-                    <p className="mt-0.5 text-[12px] text-slate-500">
+                    <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
                       Only students enrolled here can sign in through the Student portal.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="relative block">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                       <input
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
                         placeholder="Search students..."
-                        className="w-44 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                        className="w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 py-1.5 pl-8 pr-2.5 text-[12px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                       />
                     </label>
                     <button
@@ -860,7 +868,7 @@ export function ResidentTutorView({
                         );
                         onToast('Student roster exported as CSV.');
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 whitespace-nowrap cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>CSV</span>
@@ -868,7 +876,7 @@ export function ResidentTutorView({
                     <button
                       type="button"
                       onClick={() => setShowEnrollModal(true)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 whitespace-nowrap cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Enroll</span>
@@ -879,7 +887,7 @@ export function ResidentTutorView({
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] border-collapse text-left">
                     <thead>
-                      <tr className="border-y border-slate-100 bg-slate-50/70 text-[12px] font-semibold text-slate-500">
+                      <tr className="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-[12px] font-semibold text-slate-500 dark:text-slate-400">
                         <th className="px-5 py-2.5">Student</th>
                         <th className="px-4 py-2.5">Register No.</th>
                         <th className="px-4 py-2.5">Dept &amp; Sec</th>
@@ -889,12 +897,12 @@ export function ResidentTutorView({
                         <th className="px-5 py-2.5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-[13px]">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[13px]">
                       {filteredStudents.length === 0 ? (
                         <tr>
                           <td
                             colSpan={7}
-                            className="px-5 py-10 text-center text-[13px] text-slate-500"
+                            className="px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400"
                           >
                             No students enrolled yet. Click <strong>Add student</strong> to enroll a resident.
                           </td>
@@ -912,21 +920,29 @@ export function ResidentTutorView({
                                 setDetailKind('student');
                               }}
                               className={`cursor-pointer transition-colors ${
-                                selected ? 'bg-[#EEF2FF]/75' : 'hover:bg-slate-50/80'
+                                selected
+                                  ? 'bg-[#EEF2FF]/75 dark:bg-indigo-500/15'
+                                  : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'
                               }`}
                             >
                               <td className="px-5 py-3">
-                                <p className="font-semibold text-[#0F172A]">{stu.name}</p>
-                                <p className="text-[11.5px] text-slate-400">{stu.email}</p>
+                                <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                                  {stu.name}
+                                </p>
+                                <p className="text-[11.5px] text-slate-400 dark:text-slate-500">
+                                  {stu.email}
+                                </p>
                               </td>
-                              <td className="px-4 py-3 font-medium text-slate-700 tabular-nums">
+                              <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200 tabular-nums">
                                 {stu.registerNo}
                               </td>
-                              <td className="px-4 py-3 text-slate-600">{stu.deptAndSec}</td>
-                              <td className="px-4 py-3 text-slate-600 tabular-nums">
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                                {stu.deptAndSec}
+                              </td>
+                              <td className="px-4 py-3 text-slate-600 dark:text-slate-300 tabular-nums">
                                 {stu.block} / {stu.room}
                               </td>
-                              <td className="px-4 py-3 font-semibold text-[#BE123C]">
+                              <td className="px-4 py-3 font-semibold text-[#BE123C] dark:text-rose-400">
                                 {stu.bloodGroup}
                               </td>
                               <td className="px-4 py-3">
@@ -946,7 +962,7 @@ export function ResidentTutorView({
                                       setSelectedStudentId(stu.id);
                                       setDetailKind('student');
                                     }}
-                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[12px] font-semibold text-[#3730A3] hover:bg-indigo-50 cursor-pointer"
+                                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-[12px] font-semibold text-[#3730A3] dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 cursor-pointer"
                                   >
                                     Edit
                                   </button>
@@ -961,7 +977,7 @@ export function ResidentTutorView({
                                         description: `Delete ${stu.name} (${stu.registerNo}) from the roster? Their student portal login will be revoked immediately until re-enrolled.`,
                                       })
                                     }
-                                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                                    className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </button>
@@ -978,31 +994,31 @@ export function ResidentTutorView({
             )}
 
             {section === 'circulars' && (
-              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <section className="overflow-hidden rounded-[16px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
                   <div>
-                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A]">
+                    <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#0F172A] dark:text-slate-100">
                       Circulars, alerts &amp; outages
                     </h2>
-                    <p className="mt-0.5 text-[12.5px] text-slate-500">
+                    <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
                       Notices issued here appear live on every student&apos;s home screen.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowNoticeModal(true)}
-                    className="text-[13px] font-semibold text-[#3730A3] hover:underline cursor-pointer"
+                    className="text-[13px] font-semibold text-[#3730A3] dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     + New notice
                   </button>
                 </div>
 
                 {circulars.length === 0 ? (
-                  <p className="border-t border-slate-100 px-5 py-8 text-center text-[13px] text-slate-500">
+                  <p className="border-t border-slate-100 dark:border-slate-800 px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
                     No circulars published yet.
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-100 border-t border-slate-100">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                     {circulars.map((c) => (
                       <div
                         key={c.id}
@@ -1010,15 +1026,15 @@ export function ResidentTutorView({
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-[14px] font-semibold text-[#0F172A]">
+                            <p className="text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
                               {c.title}
                             </p>
                             <StatusPill status={c.tag} />
                           </div>
-                          <p className="text-[12.5px] text-slate-500">
+                          <p className="text-[12.5px] text-slate-500 dark:text-slate-400">
                             {c.subtitle} • {c.authorName} • {formatShortDate(c.date)}
                           </p>
-                          <p className="text-[12.5px] leading-relaxed text-slate-600">
+                          <p className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">
                             {c.body}
                           </p>
                         </div>
@@ -1026,7 +1042,7 @@ export function ResidentTutorView({
                           type="button"
                           aria-label={`Delete ${c.title}`}
                           onClick={() => requestDeleteCircular(c)}
-                          className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-[#BE123C] cursor-pointer"
+                          className="shrink-0 rounded-lg p-2 text-slate-400 dark:text-slate-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-[#BE123C] dark:hover:text-rose-400 cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1037,10 +1053,10 @@ export function ResidentTutorView({
               </section>
             )}
             {section === 'circulars' && activeOutages.length > 0 && (
-              <section className="rounded-[16px] border border-rose-200/80 bg-[#FFF1F2]/70 p-4">
+              <section className="rounded-[16px] border border-rose-200/80 dark:border-rose-900/60 bg-[#FFF1F2]/70 dark:bg-rose-950/35 p-4">
                 <div className="mb-2.5 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-[#BE123C]" />
-                  <h3 className="text-[13.5px] font-bold text-[#9F1239]">
+                  <AlertTriangle className="h-4 w-4 text-[#BE123C] dark:text-rose-400" />
+                  <h3 className="text-[13.5px] font-bold text-[#9F1239] dark:text-rose-300">
                     Active outages ({activeOutages.length})
                   </h3>
                 </div>
@@ -1048,10 +1064,12 @@ export function ResidentTutorView({
                   {activeOutages.map((o) => (
                     <div
                       key={o.id}
-                      className="rounded-xl border border-rose-100 bg-white/90 px-3 py-2"
+                      className="rounded-xl border border-rose-100 dark:border-rose-800/60 bg-white/90 dark:bg-slate-900/90 px-3 py-2"
                     >
-                      <p className="text-[13px] font-semibold text-[#0F172A]">{o.title}</p>
-                      <p className="mt-0.5 text-[11.5px] font-medium text-[#BE123C]">
+                      <p className="text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
+                        {o.title}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] font-medium text-[#BE123C] dark:text-rose-400">
                         {o.outageWindow || o.subtitle}
                       </p>
                     </div>
@@ -1075,58 +1093,64 @@ export function ResidentTutorView({
           <form onSubmit={handleSaveStudentBio} className="space-y-3">
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Name</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Name
+              </span>
               <input
                 type="text"
                 value={stuName}
                 onChange={(e) => setStuName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Register No.
                 </span>
                 <input
                   type="text"
                   value={stuRegNo}
                   onChange={(e) => setStuRegNo(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 uppercase outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Dept &amp; Sec
                 </span>
                 <input
                   type="text"
                   value={stuDeptSec}
                   onChange={(e) => setStuDeptSec(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">Age</span>
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                  Age
+                </span>
                 <input
                   type="number"
                   min={10}
                   max={99}
                   value={stuAge}
                   onChange={(e) => setStuAge(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">Blood</span>
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                  Blood
+                </span>
                 <select
                   value={stuBlood}
                   onChange={(e) => setStuBlood(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 >
                   {BLOOD_GROUP_OPTIONS.map((bg) => (
                     <option key={bg} value={bg}>
@@ -1136,11 +1160,13 @@ export function ResidentTutorView({
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">Block</span>
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                  Block
+                </span>
                 <select
                   value={stuBlock}
                   onChange={(e) => setStuBlock(e.target.value as BlockName)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 >
                   {BLOCK_OPTIONS.map((b) => (
                     <option key={b} value={b}>
@@ -1150,64 +1176,68 @@ export function ResidentTutorView({
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-[12px] font-semibold text-[#0F172A]">Room</span>
+                <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                  Room
+                </span>
                 <input
                   type="text"
                   value={stuRoom}
                   onChange={(e) => setStuRoom(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">Address</span>
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+                Address
+              </span>
               <input
                 type="text"
                 value={stuAddress}
                 onChange={(e) => setStuAddress(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[12px] font-semibold text-[#0F172A]">
+              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
                 Student phone
               </span>
               <input
                 type="tel"
                 value={stuPhone}
                 onChange={(e) => setStuPhone(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3] tabular-nums"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
               />
             </label>
 
-            <div className="grid grid-cols-1 gap-2.5 rounded-xl bg-indigo-50/50 p-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-indigo-100/70 dark:border-indigo-500/20 bg-indigo-50/50 dark:bg-indigo-950/35 p-3 sm:grid-cols-2">
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Parent name
                 </span>
                 <input
                   type="text"
                   value={stuParentName}
                   onChange={(e) => setStuParentName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3]"
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] font-semibold text-[#0F172A]">
+                <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">
                   Parent SMS / WhatsApp
                 </span>
                 <input
                   type="tel"
                   value={stuParentPhone}
                   onChange={(e) => setStuParentPhone(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
                 />
               </label>
             </div>
 
-            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
                 onClick={() =>
@@ -1218,14 +1248,14 @@ export function ResidentTutorView({
                     description: `Delete ${activeStudent.name} (${activeStudent.registerNo}) from the roster? Their student portal login will be revoked immediately until re-enrolled.`,
                   })
                 }
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2 text-[13px] font-semibold text-[#BE123C] hover:bg-rose-100/70 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/40 px-4 py-2 text-[13px] font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-100/70 dark:hover:bg-rose-950/70 cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
                 Delete student
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-[#0F172A] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
               >
                 Save student bio
               </button>
@@ -1243,26 +1273,26 @@ export function ResidentTutorView({
       >
         {activeLeave && (
           <div>
-            <dl className="divide-y divide-slate-100 text-[13.5px]">
+            <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-[13.5px]">
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Student ID</dt>
-                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                <dt className="text-slate-500 dark:text-slate-400">Student ID</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                   {activeLeave.studentId}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Resident</dt>
-                <dd className="text-right font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Resident</dt>
+                <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeLeave.studentName} ({activeLeave.studentRoom})
                 </dd>
               </div>
               {(activeParentName || activeParentPhone) && (
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="text-slate-500">Parent</dt>
-                  <dd className="text-right font-semibold text-[#0F172A]">
+                  <dt className="text-slate-500 dark:text-slate-400">Parent</dt>
+                  <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                     {activeParentName && <span>{activeParentName}</span>}
                     {activeParentPhone && (
-                      <span className="block text-[12px] font-medium text-slate-500 tabular-nums">
+                      <span className="block text-[12px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                         {activeParentPhone}
                       </span>
                     )}
@@ -1270,43 +1300,45 @@ export function ResidentTutorView({
                 </div>
               )}
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Parent consent</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Parent consent</dt>
                 <dd className="text-right text-[12.5px] font-semibold">
                   {activeLeave.parentApproved ||
                   activeLeave.stage === 'Tutor review' ||
                   activeLeave.stage === 'Warden' ||
                   activeLeave.stage === 'Approved' ? (
-                    <span className="text-[#065F46]">Confirmed</span>
+                    <span className="text-[#065F46] dark:text-emerald-400">Confirmed</span>
                   ) : activeLeave.parentNotifiedAt ? (
-                    <span className="text-[#9A3412]">Awaiting reply</span>
+                    <span className="text-[#9A3412] dark:text-amber-300">
+                      Awaiting reply
+                    </span>
                   ) : (
-                    <span className="text-slate-500">Pending</span>
+                    <span className="text-slate-500 dark:text-slate-400">Pending</span>
                   )}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Leave dates</dt>
-                <dd className="font-semibold text-[#0F172A] tabular-nums">
+                <dt className="text-slate-500 dark:text-slate-400">Leave dates</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100 tabular-nums">
                   {formatDateRange(activeLeave.fromDate, activeLeave.returnDate)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Destination</dt>
-                <dd className="text-right font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Destination</dt>
+                <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeLeave.destination}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Reason</dt>
-                <dd className="text-right font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Reason</dt>
+                <dd className="text-right font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeLeave.reason}
                 </dd>
               </div>
             </dl>
 
             {activeParentPhone && (
-              <div className="my-3 rounded-[14px] border border-orange-200/80 bg-orange-50/55 p-3">
-                <p className="text-[11.5px] font-semibold text-[#0F172A]">
+              <div className="my-3 rounded-[14px] border border-orange-200/80 dark:border-orange-800/50 bg-orange-50/55 dark:bg-orange-950/30 p-3">
+                <p className="text-[11.5px] font-semibold text-[#0F172A] dark:text-orange-100">
                   Notify parent via SMS / WhatsApp
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
@@ -1318,7 +1350,7 @@ export function ResidentTutorView({
                       void onMarkParentNotified(activeLeave.id);
                       onToast('Opening WhatsApp message for parent.');
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-[#15803D]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] dark:bg-emerald-600 px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-[#15803D] dark:hover:bg-emerald-500"
                   >
                     <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                     <span>WhatsApp</span>
@@ -1329,7 +1361,7 @@ export function ResidentTutorView({
                       void onMarkParentNotified(activeLeave.id);
                       onToast('Opening SMS message for parent.');
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-slate-800"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-2.5 py-2 text-[11.5px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500"
                   >
                     <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                     <span>SMS</span>
@@ -1339,7 +1371,7 @@ export function ResidentTutorView({
             )}
 
             <label className="mt-2 block space-y-1.5">
-              <span className="text-[12px] font-semibold text-slate-600">
+              <span className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">
                 Tutor note (optional)
               </span>
               <input
@@ -1348,33 +1380,33 @@ export function ResidentTutorView({
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
                 placeholder="Add endorsement or remark..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-[#0F172A] placeholder:text-slate-400 outline-none focus:border-[#3730A3]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[12.5px] text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
               />
             </label>
 
             {activeLeave.stage === 'Approved' || activeLeave.stage === 'Declined' ? (
-              <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4">
+              <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button
                   type="button"
                   onClick={handleReopen}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-[13px] font-semibold text-[#0F172A] dark:text-slate-100 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                 >
                   Reopen for review
                 </button>
               </div>
             ) : (
-              <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button
                   type="button"
                   onClick={handleDecline}
-                  className="rounded-xl border border-slate-200 bg-white py-2.5 text-[13.5px] font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 cursor-pointer"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-[13.5px] font-semibold text-[#0F172A] dark:text-slate-100 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                 >
                   Decline
                 </button>
                 <button
                   type="button"
                   onClick={handleApprove}
-                  className="rounded-xl bg-[#0F172A] py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                  className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                 >
                   {approveButtonLabel}
                 </button>
@@ -1391,7 +1423,7 @@ export function ResidentTutorView({
                   description: `Permanently delete ${activeLeave.studentName}'s leave request (${formatDateRange(activeLeave.fromDate, activeLeave.returnDate)})?`,
                 })
               }
-              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 py-2 text-[12.5px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/35 py-2 text-[12.5px] font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete leave request
@@ -1411,45 +1443,47 @@ export function ResidentTutorView({
       >
         {activeComplaint && (
           <div>
-            <dl className="divide-y divide-slate-100 text-[13.5px]">
+            <dl className="divide-y divide-slate-100 dark:divide-slate-800 text-[13.5px]">
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Fault</dt>
-                <dd className="font-semibold text-[#0F172A]">{activeComplaint.title}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Fault</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
+                  {activeComplaint.title}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Location</dt>
-                <dd className="font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Location</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeComplaint.location}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Reported by</dt>
-                <dd className="font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Reported by</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeComplaint.reportedByName}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">Technician</dt>
-                <dd className="font-semibold text-[#0F172A]">
+                <dt className="text-slate-500 dark:text-slate-400">Technician</dt>
+                <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
                   {activeComplaint.technician ?? 'Unassigned'}
                 </dd>
               </div>
             </dl>
 
-            <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600">
+            <p className="mt-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">
               {activeComplaint.description}
             </p>
 
             {activeComplaint.status === 'Open' && (
               <div className="mt-4 space-y-2.5">
                 <label className="block space-y-1">
-                  <span className="text-[12px] font-semibold text-slate-600">
+                  <span className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">
                     Assign technician
                   </span>
                   <select
                     value={selectedTech}
                     onChange={(e) => setSelectedTech(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
                   >
                     <option value="Unassigned">Unassigned</option>
                     {technicians.map((t) => {
@@ -1465,7 +1499,7 @@ export function ResidentTutorView({
                 <button
                   type="button"
                   onClick={handleScheduleComplaint}
-                  className="w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                  className="w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
                 >
                   Mark Scheduled
                 </button>
@@ -1476,7 +1510,7 @@ export function ResidentTutorView({
               <button
                 type="button"
                 onClick={handleMarkAwaitingOtp}
-                className="mt-4 w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                className="mt-4 w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
               >
                 Mark Awaiting OTP
               </button>
@@ -1492,7 +1526,7 @@ export function ResidentTutorView({
                   description: `Permanently delete "${activeComplaint.title}" (${activeComplaint.location})?`,
                 })
               }
-              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 py-2 text-[12.5px] font-semibold text-[#BE123C] hover:bg-rose-50 cursor-pointer"
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/35 py-2 text-[12.5px] font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete complaint

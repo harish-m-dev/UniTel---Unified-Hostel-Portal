@@ -67,7 +67,7 @@ export function ProfileModal({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/70 p-4 backdrop-blur-[2px]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="student-bio-title"
@@ -75,14 +75,14 @@ export function ProfileModal({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[460px] rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl"
+          className="w-full max-w-[460px] rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl"
         >
-          <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3.5">
             <div>
-              <h3 id="student-bio-title" className="text-[18px] font-bold text-[#0F172A]">
+              <h3 id="student-bio-title" className="text-[18px] font-bold text-[#0F172A] dark:text-slate-100">
                 Student bio data
               </h3>
-              <p className="mt-0.5 text-[12px] text-slate-500">
+              <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
                 Entered and verified by your Resident Tutor.
               </p>
             </div>
@@ -90,21 +90,21 @@ export function ProfileModal({
               type="button"
               onClick={onClose}
               aria-label="Close bio dialog"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <dl className="mt-2 max-h-[60vh] divide-y divide-slate-100 overflow-y-auto text-[13px]">
+          <dl className="mt-2 max-h-[60vh] divide-y divide-slate-100 dark:divide-slate-800/80 overflow-y-auto text-[13px]">
             {bioRows.map((row) => (
               <div
                 key={row.label}
                 className="flex items-start justify-between gap-4 py-2.5"
               >
-                <dt className="shrink-0 text-slate-500">{row.label}</dt>
+                <dt className="shrink-0 text-slate-500 dark:text-slate-400">{row.label}</dt>
                 <dd
-                  className={`text-right font-semibold text-[#0F172A] ${
+                  className={`text-right font-semibold text-[#0F172A] dark:text-slate-100 ${
                     row.mono ? 'tabular-nums' : ''
                   }`}
                 >
@@ -114,7 +114,7 @@ export function ProfileModal({
             ))}
           </dl>
 
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-indigo-100 bg-[#EEF2FF]/50 px-3 py-2.5 text-[11.5px] text-[#3730A3]">
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-indigo-100 dark:border-indigo-500/30 bg-[#EEF2FF]/50 dark:bg-indigo-950/40 px-3 py-2.5 text-[11.5px] text-[#3730A3] dark:text-indigo-300">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>
               To correct any detail above, ask your Resident Tutor to update your hostel record.
@@ -124,7 +124,7 @@ export function ProfileModal({
           <button
             type="button"
             onClick={onClose}
-            className="mt-4 w-full rounded-xl bg-[#0F172A] py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            className="mt-4 w-full rounded-xl bg-[#0F172A] dark:bg-indigo-600 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
           >
             Close
           </button>
@@ -175,7 +175,7 @@ export function ProfileModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/70 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-profile-title"
@@ -184,18 +184,18 @@ export function ProfileModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] space-y-3.5 rounded-[20px] border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl"
+        className="w-full max-w-[440px] space-y-3.5 rounded-[20px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 id="edit-profile-title" className="text-[18px] font-bold text-[#0F172A]">
+            <h3 id="edit-profile-title" className="text-[18px] font-bold text-[#0F172A] dark:text-slate-100">
               {isAdmin
                 ? 'Management profile'
                 : profile.role === 'supervisor'
                   ? 'Supervisor profile'
                   : 'Resident tutor profile'}
             </h3>
-            <p className="text-[12px] text-slate-500">
+            <p className="text-[12px] text-slate-500 dark:text-slate-400">
               {profile.email}
               {isAdmin ? ' • Management Admin' : ''}
             </p>
@@ -204,7 +204,7 @@ export function ProfileModal({
             type="button"
             onClick={onClose}
             aria-label="Close profile dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -212,54 +212,54 @@ export function ProfileModal({
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Name</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Name</span>
             <input
               type="text"
               required
               maxLength={80}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[12px] font-semibold text-[#0F172A]">Staff ID</span>
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Staff ID</span>
             <input
               type="text"
               required
               maxLength={32}
               value={collegeId}
               onChange={(e) => setCollegeId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] uppercase outline-none focus:border-[#3730A3]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 uppercase outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
             />
           </label>
         </div>
 
         <label className="block space-y-1">
-          <span className="text-[12px] font-semibold text-[#0F172A]">Department</span>
+          <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Department</span>
           <input
             type="text"
             required
             maxLength={80}
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-[#3730A3]"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[13px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-[12px] font-semibold text-[#0F172A]">Phone</span>
+          <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">Phone</span>
           <input
             type="tel"
             maxLength={24}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[12.5px] outline-none focus:border-[#3730A3] tabular-nums"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-3 py-2 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"
           />
         </label>
 
         {error && (
-          <p className="rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-[#BE123C]">
+          <p className="rounded-xl bg-rose-50 dark:bg-rose-950/50 dark:border dark:border-rose-900/60 px-3 py-2 text-[12px] font-medium text-[#BE123C] dark:text-rose-300">
             {error}
           </p>
         )}
@@ -268,27 +268,27 @@ export function ProfileModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-[13px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-[#0F172A] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || clearing}
-            className="rounded-xl bg-[#0F172A] px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+            className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 disabled:opacity-60 cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save changes'}
           </button>
         </div>
 
         {isAdmin && onClearDatabase && (
-          <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3">
+          <div className="mt-2 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/35 p-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[12.5px] font-semibold text-[#9F1239]">
+                <p className="text-[12.5px] font-semibold text-[#9F1239] dark:text-rose-300">
                   Start fresh (Admin only)
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-rose-800/80">
+                <p className="mt-0.5 text-[11.5px] text-rose-800/80 dark:text-rose-300/80">
                   Deletes enrolled students, leaves, repairs, mess records, circulars, technicians, and other user profiles. Your admin account stays signed in.
                 </p>
               </div>
@@ -298,7 +298,7 @@ export function ProfileModal({
                 type="button"
                 disabled={saving || clearing}
                 onClick={() => setConfirmClear(true)}
-                className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#BE123C] hover:bg-rose-50 disabled:opacity-60 cursor-pointer"
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-[12px] font-semibold text-[#BE123C] dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-60 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear database
@@ -309,7 +309,7 @@ export function ProfileModal({
                   type="button"
                   disabled={clearing}
                   onClick={handleClearDatabase}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#BE123C] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-rose-800 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#BE123C] dark:bg-rose-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-rose-800 dark:hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {clearing ? 'Clearing...' : 'Confirm reset'}
@@ -318,7 +318,7 @@ export function ProfileModal({
                   type="button"
                   disabled={clearing}
                   onClick={() => setConfirmClear(false)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[12px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 cursor-pointer"
                 >
                   Cancel
                 </button>

@@ -81,16 +81,16 @@ export function AuthGate({
   const activePortal = PORTALS.find((p) => p.id === selectedRole) ?? PORTALS[0];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-10">
-      <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_14px_40px_-20px_rgba(15,23,42,0.14)]">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] dark:bg-[#090D16] px-4 py-10">
+      <div className="w-full max-w-[440px] rounded-[20px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-[0_14px_40px_-20px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_45px_-20px_rgba(0,0,0,0.65)]">
         <div className="flex flex-col items-center text-center">
           <UniTelLogo size="lg" showText />
-          <h1 className="mt-5 text-[21px] font-bold tracking-[-0.02em] text-[#0F172A]">
+          <h1 className="mt-5 text-[21px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-slate-100">
             Sign in to UniTel
           </h1>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500">
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400">
             Choose your portal and continue with your{' '}
-            <span className="font-semibold text-[#3730A3]">{ALLOWED_EMAIL_DOMAIN}</span>{' '}
+            <span className="font-semibold text-[#3730A3] dark:text-indigo-400">{ALLOWED_EMAIL_DOMAIN}</span>{' '}
             account.
           </p>
         </div>
@@ -117,13 +117,15 @@ export function AuthGate({
                 }}
                 className={`flex w-full items-center gap-3.5 rounded-[14px] border p-3.5 text-left transition-all cursor-pointer ${
                   active
-                    ? 'border-[#3730A3] bg-[#EEF2FF]/65 shadow-[0_1px_2px_rgba(55,48,163,0.08)]'
-                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                    ? 'border-[#3730A3] dark:border-indigo-500 bg-[#EEF2FF]/65 dark:bg-indigo-500/15 shadow-[0_1px_2px_rgba(55,48,163,0.08)]'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-800/60'
                 }`}
               >
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                    active ? 'bg-[#3730A3] text-white' : 'bg-[#EEF2FF] text-[#3730A3]'
+                    active
+                      ? 'bg-[#3730A3] dark:bg-indigo-500 text-white'
+                      : 'bg-[#EEF2FF] dark:bg-indigo-500/15 text-[#3730A3] dark:text-indigo-300'
                   }`}
                 >
                   <Icon className="h-[19px] w-[19px]" strokeWidth={1.9} />
@@ -131,20 +133,20 @@ export function AuthGate({
                 <div className="min-w-0 flex-1">
                   <p
                     className={`text-[14px] font-semibold leading-tight ${
-                      active ? 'text-[#3730A3]' : 'text-[#0F172A]'
+                      active ? 'text-[#3730A3] dark:text-indigo-300' : 'text-[#0F172A] dark:text-slate-100'
                     }`}
                   >
                     {portal.label}
                   </p>
-                  <p className="mt-0.5 text-[12px] leading-snug text-slate-500">
+                  <p className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400">
                     {portal.subtitle}
                   </p>
                 </div>
                 <span
                   className={`h-4 w-4 shrink-0 rounded-full border-2 transition-colors ${
                     active
-                      ? 'border-[#3730A3] bg-[#3730A3] ring-2 ring-inset ring-white'
-                      : 'border-slate-300 bg-white'
+                      ? 'border-[#3730A3] dark:border-indigo-400 bg-[#3730A3] dark:bg-indigo-500 ring-2 ring-inset ring-white dark:ring-slate-900'
+                      : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
                   }`}
                   aria-hidden="true"
                 />
@@ -157,7 +159,7 @@ export function AuthGate({
           type="button"
           onClick={handleSignIn}
           disabled={signingIn}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#0F172A] px-4 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+          className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-4 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-slate-800 dark:hover:bg-indigo-500 disabled:opacity-60 cursor-pointer"
         >
           <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -173,26 +175,26 @@ export function AuthGate({
         </button>
 
         {displayedError && (
-          <p className="mt-3.5 rounded-xl border border-rose-100 bg-rose-50 px-3.5 py-2.5 text-center text-[12px] font-medium text-[#BE123C]">
+          <p className="mt-3.5 rounded-xl border border-rose-100 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/50 px-3.5 py-2.5 text-center text-[12px] font-medium text-[#BE123C] dark:text-rose-300">
             {displayedError}
           </p>
         )}
 
         <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">
             or showcase
           </span>
-          <div className="h-px flex-1 bg-slate-200" />
+          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
         </div>
 
-        <div className="rounded-[14px] border border-indigo-100 bg-[#EEF2FF]/55 p-3.5">
+        <div className="rounded-[14px] border border-indigo-100 dark:border-indigo-500/30 bg-[#EEF2FF]/55 dark:bg-indigo-950/35 p-3.5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-[#0F172A]">
+              <p className="text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
                 Interactive demo
               </p>
-              <p className="mt-0.5 text-[12px] leading-snug text-slate-600">
+              <p className="mt-0.5 text-[12px] leading-snug text-slate-600 dark:text-slate-300">
                 Prefilled with sample students, leaves, repairs, mess menu, tokens, and circulars. Saved locally only.
               </p>
             </div>
@@ -200,14 +202,14 @@ export function AuthGate({
           <button
             type="button"
             onClick={onEnterDemo}
-            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#3730A3]/25 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#3730A3] shadow-[0_1px_2px_rgba(55,48,163,0.06)] transition-colors hover:bg-indigo-50 cursor-pointer"
+            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#3730A3]/25 dark:border-indigo-400/30 bg-white dark:bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-[#3730A3] dark:text-indigo-300 shadow-[0_1px_2px_rgba(55,48,163,0.06)] transition-colors hover:bg-indigo-50 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>Open {activePortal.label} demo</span>
           </button>
         </div>
 
-        <p className="mt-5 text-center text-[11.5px] text-slate-400">
+        <p className="mt-5 text-center text-[11.5px] text-slate-400 dark:text-slate-500">
           Live sign-in is restricted to verified PSG iTech institutional email addresses.
         </p>
       </div>
