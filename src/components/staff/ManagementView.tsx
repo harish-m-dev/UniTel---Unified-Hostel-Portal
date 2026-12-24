@@ -3063,7 +3063,6 @@ export function ManagementView({
                 </span>
                 <input
                   type="text"
-                  required
                   value={editDeptSec}
                   onChange={(e) => setEditDeptSec(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
@@ -3136,7 +3135,6 @@ export function ManagementView({
               <span className="text-[11.5px] font-semibold text-[#0F172A] dark:text-slate-200">Address</span>
               <input
                 type="text"
-                required
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
@@ -3149,7 +3147,6 @@ export function ManagementView({
                 </span>
                 <input
                   type="text"
-                  required
                   value={editParentName}
                   onChange={(e) => setEditParentName(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400"
@@ -3161,7 +3158,6 @@ export function ManagementView({
                 </span>
                 <input
                   type="tel"
-                  required
                   value={editParentPhone}
                   onChange={(e) => setEditParentPhone(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/80 px-2.5 py-1.5 text-[12.5px] text-[#0F172A] dark:text-slate-100 outline-none focus:border-[#3730A3] dark:focus:border-indigo-400 tabular-nums"

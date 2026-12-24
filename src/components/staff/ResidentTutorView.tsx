@@ -158,6 +158,7 @@ export function ResidentTutorView({
     description: string;
   } | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
+  const [savingBio, setSavingBio] = useState(false);
 
   // Selected enrolled student bio editor state
   const [stuName, setStuName] = useState('');
@@ -393,7 +394,8 @@ export function ResidentTutorView({
 
   const handleSaveStudentBio = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeStudent) return;
+    if (!activeStudent || savingBio) return;
+    setSavingBio(true);
     try {
       await onUpdateEnrolledStudent(activeStudent.id, {
         name: stuName.trim() || activeStudent.name,
@@ -410,8 +412,14 @@ export function ResidentTutorView({
       });
       onToast(`Updated bio for ${stuName.trim() || activeStudent.name}.`);
       setDetailKind(null);
-    } catch {
-      onToast('Could not update student bio. Please try again.', 'error');
+    } catch (err) {
+      const msg =
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Could not update student bio. Please try again.';
+      onToast(msg, 'error');
+    } finally {
+      setSavingBio(false);
     }
   };
 
@@ -1530,9 +1538,10 @@ export function ResidentTutorView({
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer"
+                disabled={savingBio}
+                className="rounded-xl bg-[#0F172A] dark:bg-indigo-600 px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Save student bio
+                {savingBio ? 'Saving...' : 'Save student bio'}
               </button>
             </div>
           </form>

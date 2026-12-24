@@ -83,52 +83,52 @@ service cloud.firestore {
     // Validation Blueprints
     // ------------------------------------------------------------------
     function isValidUser(data) {
-      return data.keys().hasAll(['uid', 'email', 'collegeId', 'name', 'role', 'block', 'floor', 'room', 'department', 'year', 'phone', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['uid', 'email', 'collegeId', 'name', 'role', 'block', 'room', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'email', 'collegeId', 'registerNo', 'name', 'role', 'block', 'floor', 'room', 'department', 'deptAndSec', 'age', 'bloodGroup', 'address', 'year', 'phone', 'parentName', 'parentPhone', 'messAutoPauseEnabled', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) &&
         isValidString(data.email, 5, 160) &&
-        isValidId(data.collegeId) &&
-        isOptionalString(data, 'registerNo', 32) &&
+        isValidString(data.collegeId, 1, 64) &&
+        isOptionalString(data, 'registerNo', 64) &&
         isValidString(data.name, 1, 80) &&
         (data.role in ['student', 'tutor', 'supervisor', 'management']) &&
-        (data.block in ['A1', 'A2', 'A3', 'B1']) &&
-        (data.floor is number && data.floor >= 0 && data.floor <= 10) &&
+        (data.block in ['A1', 'A2', 'A3', 'B1', 'Unassigned']) &&
+        (!('floor' in data) || (data.floor is number && data.floor >= 0 && data.floor <= 10) || (data.floor is string && data.floor.size() <= 20)) &&
         isValidString(data.room, 1, 20) &&
-        isValidString(data.department, 1, 80) &&
+        isOptionalString(data, 'department', 80) &&
         isOptionalString(data, 'deptAndSec', 80) &&
         (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 99)) &&
         isOptionalString(data, 'bloodGroup', 8) &&
         isOptionalString(data, 'address', 300) &&
-        (data.year is number && data.year >= 0 && data.year <= 6) &&
-        isValidString(data.phone, 0, 24) &&
+        (!('year' in data) || (data.year is number && data.year >= 0 && data.year <= 6)) &&
+        isOptionalString(data, 'phone', 24) &&
         isOptionalString(data, 'parentName', 80) &&
-        isValidString(data.parentPhone, 0, 24) &&
-        data.messAutoPauseEnabled is bool &&
-        data.createdAt is timestamp &&
+        isOptionalString(data, 'parentPhone', 24) &&
+        (!('messAutoPauseEnabled' in data) || data.messAutoPauseEnabled is bool) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
         data.updatedAt is timestamp;
     }
 
     function isValidEnrolledStudent(data) {
-      return data.keys().hasAll(['id', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'enrolledByUid', 'enrolledByName', 'enrolledOn', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['id', 'email', 'name', 'registerNo', 'block', 'room', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'enrolledByUid', 'enrolledByName', 'enrolledOn', 'createdAt', 'updatedAt']) &&
         isValidId(data.id) &&
         isValidString(data.email, 5, 160) &&
         data.email.matches('^[^@\\s]+@psgitech\\.ac\\.in$') &&
         isValidString(data.name, 1, 80) &&
-        isValidId(data.registerNo) &&
-        isValidString(data.deptAndSec, 1, 80) &&
-        (data.age is number && data.age >= 10 && data.age <= 99) &&
-        isValidString(data.bloodGroup, 1, 8) &&
-        isValidString(data.address, 1, 300) &&
+        isValidString(data.registerNo, 1, 64) &&
+        isOptionalString(data, 'deptAndSec', 80) &&
+        (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 99)) &&
+        isOptionalString(data, 'bloodGroup', 8) &&
+        isOptionalString(data, 'address', 300) &&
         (data.block in ['A1', 'A2', 'A3', 'B1']) &&
         isValidString(data.room, 1, 20) &&
-        isValidString(data.phone, 0, 24) &&
-        isValidString(data.parentName, 1, 80) &&
-        isValidString(data.parentPhone, 1, 24) &&
-        isValidId(data.enrolledByUid) &&
-        isValidString(data.enrolledByName, 1, 80) &&
-        isIsoDate(data.enrolledOn) &&
-        data.createdAt is timestamp &&
+        isOptionalString(data, 'phone', 24) &&
+        isOptionalString(data, 'parentName', 80) &&
+        isOptionalString(data, 'parentPhone', 24) &&
+        isOptionalString(data, 'enrolledByUid', 128) &&
+        isOptionalString(data, 'enrolledByName', 80) &&
+        (!('enrolledOn' in data) || isIsoDate(data.enrolledOn)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
         data.updatedAt is timestamp;
     }
 
@@ -271,23 +271,23 @@ service cloud.firestore {
     }
 
     function isValidStudentRequest(data) {
-      return data.keys().hasAll(['id', 'uid', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'requestedOn', 'status', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['id', 'uid', 'email', 'name', 'registerNo', 'block', 'room', 'requestedOn', 'status', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'uid', 'email', 'name', 'registerNo', 'deptAndSec', 'age', 'bloodGroup', 'address', 'block', 'room', 'phone', 'parentName', 'parentPhone', 'requestedOn', 'status', 'createdAt', 'updatedAt']) &&
         isValidId(data.id) &&
         isValidId(data.uid) &&
         isValidString(data.email, 5, 160) &&
         data.email.matches('^[^@\\s]+@psgitech\\.ac\\.in$') &&
         isValidString(data.name, 1, 80) &&
-        isValidId(data.registerNo) &&
-        isValidString(data.deptAndSec, 1, 80) &&
-        (data.age is number && data.age >= 10 && data.age <= 99) &&
-        isValidString(data.bloodGroup, 1, 8) &&
-        isValidString(data.address, 1, 300) &&
+        isValidString(data.registerNo, 1, 64) &&
+        isOptionalString(data, 'deptAndSec', 80) &&
+        (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 99)) &&
+        isOptionalString(data, 'bloodGroup', 8) &&
+        isOptionalString(data, 'address', 300) &&
         (data.block in ['A1', 'A2', 'A3', 'B1']) &&
         isValidString(data.room, 1, 20) &&
-        isValidString(data.phone, 0, 24) &&
-        isValidString(data.parentName, 1, 80) &&
-        isValidString(data.parentPhone, 1, 24) &&
+        isOptionalString(data, 'phone', 24) &&
+        isOptionalString(data, 'parentName', 80) &&
+        isOptionalString(data, 'parentPhone', 24) &&
         isIsoDate(data.requestedOn) &&
         (data.status in ['pending', 'approved', 'declined']) &&
         data.createdAt is timestamp &&
@@ -338,7 +338,7 @@ service cloud.firestore {
           (
             incoming().uid == existing().uid &&
             incoming().email == existing().email &&
-            incoming().createdAt == existing().createdAt &&
+            (!('createdAt' in existing()) || !('createdAt' in incoming()) || incoming().createdAt == existing().createdAt) &&
             (
               (
                 request.auth.uid == uid &&
@@ -409,8 +409,8 @@ service cloud.firestore {
         isValidEnrolledStudent(incoming()) &&
         incoming().id == existing().id &&
         incoming().email == existing().email &&
-        incoming().enrolledByUid == existing().enrolledByUid &&
-        incoming().createdAt == existing().createdAt &&
+        (!('enrolledByUid' in existing()) || !('enrolledByUid' in incoming()) || incoming().enrolledByUid == existing().enrolledByUid) &&
+        (!('createdAt' in existing()) || !('createdAt' in incoming()) || incoming().createdAt == existing().createdAt) &&
         incoming().updatedAt == request.time;
 
       allow delete: if isStaff() && isValidId(studentKey);

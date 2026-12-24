@@ -1461,7 +1461,9 @@ export function useUniTelFirestore(
       studentKey: string,
       updates: Partial<Omit<EnrolledStudentDraft, 'email'>>,
     ) => {
-      const target = enrolledStudents.find((s) => s.id === studentKey);
+      const target = enrolledStudents.find(
+        (s) => s.id === studentKey || emailToDocId(s.email) === studentKey,
+      );
       const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
       const userSyncPayload: Record<string, unknown> = { updatedAt: serverTimestamp() };
 
@@ -1471,13 +1473,12 @@ export function useUniTelFirestore(
         userSyncPayload.name = val;
       }
       if (updates.registerNo !== undefined) {
-        const val = sanitizeId(updates.registerNo, 32);
-        if (!val) {
-          throw new Error('Register number must contain letters or numbers.');
+        const val = sanitizeId(updates.registerNo, 64);
+        if (val) {
+          payload.registerNo = val;
+          userSyncPayload.registerNo = val;
+          userSyncPayload.collegeId = val;
         }
-        payload.registerNo = val;
-        userSyncPayload.registerNo = val;
-        userSyncPayload.collegeId = val;
       }
       if (updates.deptAndSec !== undefined) {
         const val = sanitize(updates.deptAndSec, 80);
@@ -1527,17 +1528,23 @@ export function useUniTelFirestore(
 
       const path = `enrolledStudents/${studentKey}`;
       try {
-        const batch = writeBatch(db);
-        batch.update(doc(db, path), payload);
+        // 1. Primary roster update in Firestore
+        await updateDoc(doc(db, path), payload);
+
+        // 2. Non-blocking user profile sync if the student has signed in before
         if (target) {
           const matchingUser = users.find(
             (u) => u.email.toLowerCase() === target.email.toLowerCase(),
           );
           if (matchingUser) {
-            batch.update(doc(db, `users/${matchingUser.uid}`), userSyncPayload);
+            try {
+              await updateDoc(doc(db, `users/${matchingUser.uid}`), userSyncPayload);
+            } catch (syncErr) {
+              console.warn('Student user account profile sync skipped or non-fatal:', syncErr);
+            }
           }
         }
-        await batch.commit();
+
         void recordAuditLog({
           category: 'directory',
           action: 'Updated student bio',
